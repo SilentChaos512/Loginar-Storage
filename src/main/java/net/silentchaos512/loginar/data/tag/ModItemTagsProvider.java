@@ -2,13 +2,15 @@ package net.silentchaos512.loginar.data.tag;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.tags.TagAppender;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.tags.BlockItemTagsProvider;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.Tags;
 import net.silentchaos512.lib.data.tag.LibItemTagsProvider;
 import net.silentchaos512.loginar.LoginarMod;
@@ -25,12 +27,7 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        (new ModBlockItemTagsProvider() {
-            @Override
-            protected TagAppender<Block, Block> tag(TagKey<Block> blockTag, TagKey<Item> itemTag) {
-                return new LibItemTagsProvider.BlockToItemConverter(ModItemTagsProvider.this.tag(itemTag));
-            }
-        }).run();
+        new ModBlockItemTagsProvider(tagId -> BlockItemTagsProvider.wrapForItems(this.tag(tagId.item()))).run();
 
         builder(LsTags.Items.URNS_CANNOT_STORE); // Empty
         builder(LsTags.Items.URN_UPGRADES,
@@ -40,18 +37,18 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 LsItems.SUPPLIER_UPGRADE
         );
         tag(LsTags.Items.FLOWER_BASKET_CAN_STORE)
-                .addTag(ItemTags.FLOWERS)
-                .add(
+                .addTag(BlockItemTags.FLOWERS.item())
+                .add(keys(
                         Items.SMALL_DRIPLEAF,
                         Items.BIG_DRIPLEAF,
                         Items.LILY_PAD,
                         Items.SEAGRASS,
                         Items.SEA_PICKLE,
                         Items.KELP
-                );
+                ));
         tag(LsTags.Items.GEM_BAG_CAN_STORE)
                 .addTag(Tags.Items.GEMS)
-                .add(Items.HEART_OF_THE_SEA);
+                .add(key(Items.HEART_OF_THE_SEA));
         // TODO: Make tags for loginar body armor and boots
         tag(LsTags.Items.LOGINAR_ARMOR_BODY);
         tag(LsTags.Items.LOGINAR_ARMOR_FEET);
@@ -60,18 +57,18 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .addTag(LsTags.Items.LOGINAR_ARMOR_FEET);
         tag(LsTags.Items.LOGINAR_FOOD)
                 .addTag(ItemTags.COALS)
-                .add(Items.FIRE_CHARGE);
+                .add(key(Items.FIRE_CHARGE));
         tag(LsTags.Items.ORE_CRATE_CAN_STORE)
                 .addTag(Tags.Items.RAW_MATERIALS)
                 .addTag(Tags.Items.ORES)
                 .addTag(ItemTags.COALS);
         tag(LsTags.Items.SEED_BAG_CAN_STORE)
                 .addTag(Tags.Items.SEEDS)
-                .add(Items.CARROT, Items.POTATO, Items.NETHER_WART);
+                .add(keys(Items.CARROT, Items.POTATO, Items.NETHER_WART));
         tag(LsTags.Items.WOOD_RACK_CAN_STORE)
                 .addTag(ItemTags.LOGS)
                 .addTag(Tags.Items.RODS_WOODEN)
-                .add(Items.BAMBOO);
+                .add(key(Items.BAMBOO));
 
         builder(LsTags.Items.GEMS_FIRE_PEARL, LsItems.FIRE_PEARL);
         tag(Tags.Items.GEMS).addTag(LsTags.Items.GEMS_FIRE_PEARL);
@@ -80,6 +77,15 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
     }
 
     private void builder(TagKey<Item> tag, ItemLike... items) {
-        tag(tag).add(Arrays.stream(items).map(ItemLike::asItem).toArray(Item[]::new));
+        tag(tag).add(keys(items));
+    }
+
+    private static ResourceKey<Item> key(ItemLike item) {
+        return BuiltInRegistries.ITEM.getResourceKey(item.asItem()).orElseThrow();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ResourceKey<Item>[] keys(ItemLike... items) {
+        return Arrays.stream(items).map(ModItemTagsProvider::key).toArray(ResourceKey[]::new);
     }
 }

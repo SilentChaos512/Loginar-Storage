@@ -6,7 +6,9 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -159,22 +161,22 @@ public class ModRecipeProvider extends LibRecipeProvider {
         registerCustomRecipe(this.output, UrnModificationRecipe::new, LoginarMod.getId("urn_modification"));
 
         baseUrn(Blocks.TERRACOTTA, UrnHelper.DEFAULT_CLAY_COLOR.getColor());
-        baseUrn(Blocks.WHITE_TERRACOTTA, 0xD1B1A1);
-        baseUrn(Blocks.ORANGE_TERRACOTTA, 0xA05325);
-        baseUrn(Blocks.MAGENTA_TERRACOTTA, 0x95576C);
-        baseUrn(Blocks.LIGHT_BLUE_TERRACOTTA, 0x706C8A);
-        baseUrn(Blocks.YELLOW_TERRACOTTA, 0xB98423);
-        baseUrn(Blocks.LIME_TERRACOTTA, 0x677534);
-        baseUrn(Blocks.PINK_TERRACOTTA, 0xA04D4E);
-        baseUrn(Blocks.GRAY_TERRACOTTA, 0x392A24);
-        baseUrn(Blocks.LIGHT_GRAY_TERRACOTTA, 0x876A61);
-        baseUrn(Blocks.CYAN_TERRACOTTA, 0x565A5B);
-        baseUrn(Blocks.PURPLE_TERRACOTTA, 0x764556);
-        baseUrn(Blocks.BLUE_TERRACOTTA, 0x4A3B5B);
-        baseUrn(Blocks.BROWN_TERRACOTTA, 0x4D3224);
-        baseUrn(Blocks.GREEN_TERRACOTTA, 0x4B522A);
-        baseUrn(Blocks.RED_TERRACOTTA, 0x8E3C2E);
-        baseUrn(Blocks.BLACK_TERRACOTTA, 0x251610);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.WHITE), 0xD1B1A1);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.ORANGE), 0xA05325);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.MAGENTA), 0x95576C);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.LIGHT_BLUE), 0x706C8A);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.YELLOW), 0xB98423);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.LIME), 0x677534);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.PINK), 0xA04D4E);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.GRAY), 0x392A24);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.LIGHT_GRAY), 0x876A61);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.CYAN), 0x565A5B);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.PURPLE), 0x764556);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.BLUE), 0x4A3B5B);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.BROWN), 0x4D3224);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.GREEN), 0x4B522A);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.RED), 0x8E3C2E);
+        baseUrn(Blocks.DYED_TERRACOTTA.pick(DyeColor.BLACK), 0x251610);
 
         upgradedUrn(LsBlocks.SMALL_LOGINAR_URN)
                 .pattern("/")
@@ -264,7 +266,7 @@ public class ModRecipeProvider extends LibRecipeProvider {
                 .pattern("#a#")
                 .pattern("#c#")
                 .define('/', Tags.Items.RODS_WOODEN)
-                .define('#', Blocks.RED_TERRACOTTA)
+                .define('#', Blocks.DYED_TERRACOTTA.pick(DyeColor.RED))
                 .define('a', LsItems.SMALL_CRYSTAL)
                 .define('c', LsItems.LOGINAR_CALAMARI)
                 .unlockedBy("has_item", has(LsItems.SMALL_CRYSTAL))
@@ -298,7 +300,7 @@ public class ModRecipeProvider extends LibRecipeProvider {
                 .define('~', LsItems.SMALL_CRYSTAL)
                 .define('/', Tags.Items.NUGGETS_GOLD)
                 .define('#', Ingredient.of(Items.SUGAR_CANE, Items.BAMBOO))
-                .define('g', ItemTags.FLOWERS)
+                .define('g', BlockItemTags.FLOWERS.item())
                 .unlockedBy("has_item", has(LsItems.SMALL_CRYSTAL))
                 .save(this.output);
 

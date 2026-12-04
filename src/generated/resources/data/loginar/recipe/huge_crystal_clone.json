@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
     "loginar:huge_crystal",
     "minecraft:chorus_flower",

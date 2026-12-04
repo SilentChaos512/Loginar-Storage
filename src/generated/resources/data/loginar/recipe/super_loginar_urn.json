@@ -1,6 +1,5 @@
 {
   "type": "loginar:urn_upgrade",
-  "category": "misc",
   "key": {
     "*": "loginar:huge_loginar_urn",
     "/": "loginar:super_crystal"

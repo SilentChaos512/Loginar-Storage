@@ -1,6 +1,6 @@
 package net.silentchaos512.loginar.item;
 
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -154,8 +154,8 @@ public class PotionPouchItem extends ContainerItem {
         if (level instanceof ServerLevel serverLevel) {
             PotionContents potioncontents = potionStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
             potioncontents.forEachEffect(mobEffectInstance -> {
-                if (mobEffectInstance.getEffect().value().isInstantenous()) {
-                    mobEffectInstance.getEffect().value().applyInstantenousEffect(serverLevel, player, player, livingEntity, mobEffectInstance.getAmplifier(), 1.0);
+                if (mobEffectInstance.getEffect().value().isInstantaneous()) {
+                    mobEffectInstance.getEffect().value().applyInstantaneousEffect(serverLevel, player, player, livingEntity, mobEffectInstance.getAmplifier(), 1.0);
                 } else {
                     livingEntity.addEffect(mobEffectInstance);
                 }
