@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:super_loginar_urn"
+        "recipes": "loginar:super_loginar_urn"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

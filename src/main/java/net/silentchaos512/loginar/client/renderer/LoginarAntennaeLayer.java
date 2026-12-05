@@ -35,7 +35,7 @@ public class LoginarAntennaeLayer<T extends LivingEntity & Loginar, S extends Lo
         int eyeColor = NORMAL_COLOR.getColor();
         nodeCollector.order(1)
                 .submitModel(
-                        this.getParentModel(), state, poseStack, this.renderType(), packedLight, OverlayTexture.NO_OVERLAY, eyeColor, null, state.outlineColor, null
+                        this.getParentModel(), state, poseStack, this.renderType(), packedLight, OverlayTexture.NO_OVERLAY, eyeColor, null, state.outlineColor
                 );
     }
 }

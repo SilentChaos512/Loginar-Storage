@@ -1,7 +1,5 @@
 package net.silentchaos512.loginar.block.urn;
 
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -37,14 +35,8 @@ import net.silentchaos512.loginar.setup.UrnTypes;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.Optional;
 
 public class LoginarUrnBlock extends BaseEntityBlock {
-    public static final MapCodec<LoginarUrnBlock> CODEC = RecordCodecBuilder.mapCodec(
-            builder -> builder.group(UrnTypes.CODEC.optionalFieldOf("urn_type").forGetter(block -> Optional.of(block.type)), propertiesCodec())
-                    .apply(builder, (urnType, properties) -> new LoginarUrnBlock(urnType.orElse(UrnTypes.MEDIUM), properties))
-    );
-
     public static final Identifier CONTENTS = Identifier.withDefaultNamespace("contents");
 
     private final UrnTypes type;
@@ -68,11 +60,6 @@ public class LoginarUrnBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {
         return createTickerHelper(blockEntityType, this.type.blockEntity().get(), LoginarUrnBlockEntity::tick);
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override

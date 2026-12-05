@@ -17,6 +17,7 @@ public class LoginarUrnScreen extends AbstractLoginarUrnScreen<LoginarUrnMenu> {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        super.extractBackground(graphics, mouseX, mouseY, a);
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
         if (this.isFlexibleTexture()) {

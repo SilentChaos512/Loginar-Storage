@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:small_crystal_clone"
+        "recipes": "loginar:small_crystal_clone"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

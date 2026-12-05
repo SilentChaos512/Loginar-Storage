@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:super_crystal"
+        "recipes": "loginar:super_crystal"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

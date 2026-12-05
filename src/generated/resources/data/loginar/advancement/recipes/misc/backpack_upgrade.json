@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:backpack_upgrade"
+        "recipes": "loginar:backpack_upgrade"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

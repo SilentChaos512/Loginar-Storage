@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:loginar_calamari_smoking"
+        "recipes": "loginar:loginar_calamari_smoking"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

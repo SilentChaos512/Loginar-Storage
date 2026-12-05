@@ -12,6 +12,7 @@ import net.silentchaos512.loginar.item.container.ContainerItem;
 import net.silentchaos512.loginar.item.container.ContainerItemMenu;
 import net.silentchaos512.loginar.setup.LsMenuTypes;
 import net.silentchaos512.loginar.setup.LsTags;
+import net.silentchaos512.loginar.util.ItemStackUtil;
 
 import javax.annotation.Nullable;
 
@@ -65,7 +66,7 @@ public class SeedBagItem extends ContainerItem {
     private BlockItem getSeedToPlant(ItemStack stack) {
         var inventory = getInventory(stack);
         for (int i = 0; i < inventory.getSlots(); ++i) {
-            ItemStack itemInBag = inventory.getStackInSlot(i);
+            ItemStack itemInBag = ItemStackUtil.getStack(inventory, i);
             if (itemInBag.getItem() instanceof BlockItem blockItem) {
                 return blockItem;
             }

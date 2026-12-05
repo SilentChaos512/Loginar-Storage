@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:supplier_upgrade"
+        "recipes": "loginar:supplier_upgrade"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

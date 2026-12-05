@@ -19,6 +19,7 @@ import net.silentchaos512.loginar.item.container.ContainerItemMenu;
 import net.silentchaos512.loginar.setup.LsDataComponents;
 import net.silentchaos512.loginar.setup.LsMenuTypes;
 import org.jetbrains.annotations.Nullable;
+import net.silentchaos512.loginar.util.ItemStackUtil;
 
 public class LunchBoxItem extends ContainerItem {
     public LunchBoxItem(Properties properties) {
@@ -56,7 +57,7 @@ public class LunchBoxItem extends ContainerItem {
             return;
         }
 
-        ItemStack food = contents.getStackInSlot(slot);
+        ItemStack food = ItemStackUtil.getStack(contents, slot);
         stack.set(DataComponents.FOOD, food.get(DataComponents.FOOD));
         stack.set(DataComponents.CONSUMABLE, food.get(DataComponents.CONSUMABLE));
     }
@@ -77,7 +78,7 @@ public class LunchBoxItem extends ContainerItem {
     private void displaySelectedFood(ItemStack stack, Player player) {
         int foodSlot = stack.getOrDefault(LsDataComponents.USE_SLOT, -1);
         if (foodSlot >= 0 && foodSlot < getInventorySize(stack)) {
-            ItemStack food = getInventory(stack).getStackInSlot(foodSlot);
+            ItemStack food = ItemStackUtil.getStack(getInventory(stack), foodSlot);
             player.sendOverlayMessage(Component.translatable("item.loginar.lunch_box.next_food", food.getDisplayName().getString()));
         }
     }
@@ -91,7 +92,7 @@ public class LunchBoxItem extends ContainerItem {
 
         var inventory = getInventory(stack);
         for (int i = 0; i < inventory.getSlots(); ++i) {
-            ItemStack food = inventory.getStackInSlot(i);
+            ItemStack food = ItemStackUtil.getStack(inventory, i);
             FoodProperties foodProperties = food.get(DataComponents.FOOD);
 
             if (foodProperties != null) {

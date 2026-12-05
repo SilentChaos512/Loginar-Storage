@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:large_crystal"
+        "recipes": "loginar:large_crystal"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

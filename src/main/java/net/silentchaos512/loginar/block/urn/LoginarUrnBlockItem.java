@@ -21,6 +21,7 @@ import net.silentchaos512.loginar.setup.LsDataComponents;
 import net.silentchaos512.loginar.setup.LsItems;
 import net.silentchaos512.loginar.setup.UrnTypes;
 import net.silentchaos512.loginar.util.TextUtil;
+import net.silentchaos512.loginar.util.ItemStackUtil;
 
 import java.util.function.Consumer;
 
@@ -97,7 +98,7 @@ public class LoginarUrnBlockItem extends BlockItem {
         tooltipAdder.accept(TextUtil.misc("urn.upgrades", UrnHelper.getUpgradeCount(stack), UrnHelper.getMaxUpgradeCount(stack)));
         var upgrades = stack.getOrDefault(LsDataComponents.URN_UPGRADES, ItemContainerContents.EMPTY);
         for (int i = 0; i < upgrades.getSlots(); ++i) {
-            ItemStack upgrade = upgrades.getStackInSlot(i);
+            ItemStack upgrade = ItemStackUtil.getStack(upgrades, i);
             if (!upgrade.isEmpty()) {
                 tooltipAdder.accept(Component.literal("- ").append(upgrade.getHoverName()).withStyle(ChatFormatting.ITALIC));
             }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:loginar_calamari_campfire_cooking"
+        "recipes": "loginar:loginar_calamari_campfire_cooking"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

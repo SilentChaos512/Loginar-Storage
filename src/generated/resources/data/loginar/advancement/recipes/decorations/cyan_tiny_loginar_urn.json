@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:cyan_tiny_loginar_urn"
+        "recipes": "loginar:cyan_tiny_loginar_urn"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:wood_rack"
+        "recipes": "loginar:wood_rack"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

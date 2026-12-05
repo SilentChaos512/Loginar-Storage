@@ -3,17 +3,15 @@
   "criteria": {
     "loginar_dungeon": {
       "conditions": {
-        "player": [
-          {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": {
-              "minecraft:location": {
-                "structures": "loginar:loginar_dungeon"
-              }
+        "player": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:location": {
+              "structures": "loginar:loginar_dungeon"
             }
           }
-        ]
+        }
       },
       "trigger": "minecraft:location"
     }

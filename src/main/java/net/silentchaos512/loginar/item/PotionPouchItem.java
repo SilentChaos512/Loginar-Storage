@@ -24,6 +24,7 @@ import net.silentchaos512.loginar.item.container.ContainerItem;
 import net.silentchaos512.loginar.item.container.ContainerItemMenu;
 import net.silentchaos512.loginar.setup.LsDataComponents;
 import net.silentchaos512.loginar.setup.LsMenuTypes;
+import net.silentchaos512.loginar.util.ItemStackUtil;
 
 public class PotionPouchItem extends ContainerItem {
     public static final int USE_COOLDOWN_TIME = 10;
@@ -56,7 +57,7 @@ public class PotionPouchItem extends ContainerItem {
         int slot = getNextPotionSlot(stack);
         var containedItems = stack.get(LsDataComponents.CONTAINED_ITEMS);
         if (containedItems != null && slot >= 0 && slot < containedItems.getSlots()) {
-            return containedItems.getStackInSlot(slot);
+            return ItemStackUtil.getStack(containedItems, slot);
         }
         return ItemStack.EMPTY;
     }
@@ -65,7 +66,7 @@ public class PotionPouchItem extends ContainerItem {
         var containedItems = stack.get(LsDataComponents.CONTAINED_ITEMS);
         if (containedItems != null) {
             for (int i = 0; i < containedItems.getSlots(); ++i) {
-                ItemStack stackInSlot = containedItems.getStackInSlot(i);
+                ItemStack stackInSlot = ItemStackUtil.getStack(containedItems, i);
                 if (!stackInSlot.isEmpty()) {
                     return i;
                 }

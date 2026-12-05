@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:item_swapper_upgrade"
+        "recipes": "loginar:item_swapper_upgrade"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:vacuum_upgrade"
+        "recipes": "loginar:vacuum_upgrade"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -6,15 +6,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ComponentItemHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerCopySlot;
+import net.silentchaos512.loginar.item.container.ComponentContainerSlot;
 import net.silentchaos512.loginar.setup.LsDataComponents;
 import net.silentchaos512.loginar.setup.LsMenuTypes;
 
 public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
     private final ItemStack item;
-    private final IItemHandler itemHandler;
+    private final int inventorySize;
     private final int containerRows;
     int urnSlot = -1;
 
@@ -27,12 +25,12 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
         this.item = itemIn;
         var size = urnType().totalInventorySize();
         var rowSize = urnType().size().width();
-        this.itemHandler = new ComponentItemHandler(this.item, LsDataComponents.CONTAINED_ITEMS.get(), size);
-        this.containerRows = this.itemHandler.getSlots() / rowSize;
+        this.inventorySize = size;
+        this.containerRows = size / rowSize;
         int xOffsetPlayerInventory = urnType().renderInfo().playerInventoryXOffset();
         int yOffsetPlayerInventory = (containerRows - 4) * 18 + urnType().renderInfo().playerInventoryYOffset();
 
-        addUrnInventorySlots(rowSize, this.containerRows, (slot, x, y) -> new BackpackSlot(this.itemHandler, slot, x, y));
+        addUrnInventorySlots(rowSize, this.containerRows, (slot, x, y) -> new BackpackSlot(this.item, this.inventorySize, slot, x, y));
         addPlayerInventorySlots(playerInventory, xOffsetPlayerInventory, yOffsetPlayerInventory);
     }
 
@@ -53,7 +51,7 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
         ItemStack itemstack;
         ItemStack itemstack1 = slot.getItem();
         itemstack = itemstack1.copy();
-        int inventorySize = this.itemHandler.getSlots();
+        int inventorySize = this.inventorySize;
 
         if (index < inventorySize) {
             if (!this.moveItemStackTo(itemstack1, inventorySize, this.slots.size(), true)) {
@@ -94,14 +92,14 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
 
         // Hotbar swapping via number keys
         if (clickType == ContainerInput.SWAP) {
-            int hotbarId = itemHandler.getSlots() + 27 + button;
+            int hotbarId = this.inventorySize + 27 + button;
             // Block swapping with container
             if (urnSlot == hotbarId) {
                 return false;
             }
 
             Slot hotbarSlot = getSlot(hotbarId);
-            if (slotId <= itemHandler.getSlots() - 1) {
+            if (slotId <= this.inventorySize - 1) {
                 return UrnHelper.canUrnStore(slot.getItem()) && UrnHelper.canUrnStore(hotbarSlot.getItem());
             }
         }
@@ -114,9 +112,9 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
         return true;
     }
 
-    public static class BackpackSlot extends ItemHandlerCopySlot {
-        public BackpackSlot(IItemHandler container, int slot, int x, int y) {
-            super(container, slot, x, y);
+    public static class BackpackSlot extends ComponentContainerSlot {
+        public BackpackSlot(ItemStack urn, int containerSize, int slot, int x, int y) {
+            super(urn, LsDataComponents.CONTAINED_ITEMS.get(), containerSize, slot, x, y);
         }
 
         @Override

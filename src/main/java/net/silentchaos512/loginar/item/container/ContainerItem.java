@@ -22,6 +22,7 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.silentchaos512.lib.util.NameUtils;
 import net.silentchaos512.loginar.setup.LsDataComponents;
 import net.silentchaos512.loginar.util.TextUtil;
+import net.silentchaos512.loginar.util.ItemStackUtil;
 
 import java.util.function.Consumer;
 
@@ -39,7 +40,7 @@ public abstract class ContainerItem extends Item implements IContainerItem {
         var contents = stack.get(LsDataComponents.CONTAINED_ITEMS);
         if (contents != null) {
             for (int i = 0; i < contents.getSlots(); ++i) {
-                if (!contents.getStackInSlot(i).isEmpty()) {
+                if (!ItemStackUtil.getStack(contents, i).isEmpty()) {
                     return true;
                 }
             }

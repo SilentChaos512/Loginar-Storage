@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:ore_crate"
+        "recipes": "loginar:ore_crate"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

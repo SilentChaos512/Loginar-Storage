@@ -13,19 +13,18 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.network.OpenBackpackUrnPayload;
 import net.silentchaos512.loginar.network.OpenUrnForItemSwapPayload;
-import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(value = Dist.CLIENT)
 public class KeyTracker {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(LoginarMod.getId("keys"));
-    public static final KeyMapping OPEN_BACKPACK = createKeyBinding("openBackpack", GLFW.GLFW_KEY_I);
-    public static final KeyMapping SWAP_URN_ITEMS = createKeyBinding("swapUrnItems", GLFW.GLFW_KEY_X);
+    public static final KeyMapping OPEN_BACKPACK = createKeyBinding("openBackpack", InputConstants.KEY_I);
+    public static final KeyMapping SWAP_URN_ITEMS = createKeyBinding("swapUrnItems", InputConstants.KEY_X);
 
     private static KeyMapping createKeyBinding(String description, int key) {
         return new KeyMapping(
                 "key." + LoginarMod.MOD_ID + "." + description,
                 KeyConflictContext.IN_GAME,
-                InputConstants.Type.KEYSYM,
+                InputConstants.Type.KEYBOARD,
                 key,
                 CATEGORY
         );
@@ -46,10 +45,10 @@ public class KeyTracker {
             return;
         }
 
-        if (event.getAction() == GLFW.GLFW_PRESS && Minecraft.getInstance().gui.screen() == null)
-            if (event.getKey() == OPEN_BACKPACK.getKey().getValue()) {
+        if (event.getAction() == InputConstants.PRESS && Minecraft.getInstance().gui.screen() == null)
+            if (OPEN_BACKPACK.matches(event.getKeyEvent())) {
                 ClientPacketDistributor.sendToServer(new OpenBackpackUrnPayload());
-            } else if (event.getKey() == SWAP_URN_ITEMS.getKey().getValue()) {
+            } else if (SWAP_URN_ITEMS.matches(event.getKeyEvent())) {
                 ClientPacketDistributor.sendToServer(new OpenUrnForItemSwapPayload());
             }
     }

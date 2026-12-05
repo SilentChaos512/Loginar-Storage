@@ -41,7 +41,7 @@ public class LsBlocks {
                     .sound(SoundType.METAL)
                     .randomTicks()
                     .noOcclusion()
-                    .pushReaction(PushReaction.DESTROY)
+                    .pushReaction(PushReaction.POPPED)
     );
 
     public static final DeferredBlock<Block> FIRE_FLOWER = register(
@@ -106,8 +106,8 @@ public class LsBlocks {
                         .strength(2f)
                         .noOcclusion()
                         .isSuffocating((state, level, pos) -> false)
-                        .isViewBlocking((state, level, pos) -> false)
-                        .pushReaction(PushReaction.DESTROY),
+                        .isViewBlocking((state, level, pos, aabb) -> false)
+                        .pushReaction(PushReaction.POPPED),
                 block -> p -> new LoginarUrnBlockItem(
                         block.get(),
                         p

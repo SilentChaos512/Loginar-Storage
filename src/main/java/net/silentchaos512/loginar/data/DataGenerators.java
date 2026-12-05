@@ -6,7 +6,7 @@ import net.minecraft.data.PackOutput;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
-import net.silentchaos512.lib.data.recipe.LibRecipeProvider;
+import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.silentchaos512.loginar.data.client.*;
 import net.silentchaos512.loginar.data.tag.ModBlockTagsProvider;
 import net.silentchaos512.loginar.data.tag.ModItemTagsProvider;
@@ -21,22 +21,25 @@ public final class DataGenerators {
     public static void gatherData(GatherDataEvent.Client event) {
         DataGenerator gen = event.getGenerator();
         PackOutput packOutput = gen.getPackOutput();
-        CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
+        CompletableFuture<HolderLookup.Provider> lookupProvider = event.getWorldLookupProvider();
 
         ModBlockTagsProvider blockTags = new ModBlockTagsProvider(packOutput, lookupProvider);
         gen.addProvider(true, blockTags);
         gen.addProvider(true, new ModItemTagsProvider(packOutput, lookupProvider));
 
-        gen.addProvider(true, new ModLootTableProvider(event));
-        gen.addProvider(true, LibRecipeProvider.createRunner(packOutput, lookupProvider, "Loginar Storage Recipes", ModRecipeProvider::new));
-
-        gen.addProvider(true, new ModWorldGenGenerator(packOutput, lookupProvider));
-
         gen.addProvider(true, new ModLanguageProvider(gen));
         gen.addProvider(true, new ModModelProvider(packOutput));
         gen.addProvider(true, new ModSoundDefinitionsProvider(gen));
         gen.addProvider(true, new ModEquipmentAssetProvider(packOutput));
+    }
 
-        gen.addProvider(true, new ModAdvancementProvider(packOutput, lookupProvider));
+    // Recipes, loot tables, advancements, and worldgen are datapack registries as of 26.3, so they are generated as
+    // registry entries rather than standalone data providers.
+    @SubscribeEvent
+    public static void gatherRegistryEntries(GatherDataRegistryEntriesEvent event) {
+        event.recipe(ModRecipeProvider::new);
+        event.lootTable(ModLootTableProvider.BLOCKS, ModLootTableProvider.CHESTS, ModLootTableProvider.ENTITIES);
+        event.advancement(ModAdvancementProvider::new);
+        ModWorldGenGenerator.gather(event);
     }
 }

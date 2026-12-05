@@ -1,6 +1,5 @@
 package net.silentchaos512.loginar.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -22,15 +21,9 @@ import net.silentchaos512.loginar.entity.FriendlyLoginar;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 
 public class LoginarEggBlock extends Block {
-    public static final MapCodec<LoginarEggBlock> CODEC = simpleCodec(LoginarEggBlock::new);
     public static final int MAX_HATCH = 5;
     public static final IntegerProperty HATCH = IntegerProperty.create("loginar_hatch", 0, MAX_HATCH);
     private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 12.0, 7.0, 12.0);
-
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return super.codec();
-    }
 
     public LoginarEggBlock(Properties p_49795_) {
         super(p_49795_);

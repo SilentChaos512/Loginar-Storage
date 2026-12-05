@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:seed_bag"
+        "recipes": "loginar:seed_bag"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

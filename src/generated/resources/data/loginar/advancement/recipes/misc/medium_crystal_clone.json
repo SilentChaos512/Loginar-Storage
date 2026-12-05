@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:medium_crystal_clone"
+        "recipes": "loginar:medium_crystal_clone"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

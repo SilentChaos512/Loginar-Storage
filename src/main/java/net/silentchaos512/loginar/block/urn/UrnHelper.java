@@ -58,7 +58,7 @@ public final class UrnHelper {
         var upgrades = urn.getOrDefault(LsDataComponents.URN_UPGRADES, ItemContainerContents.EMPTY);
 
         for (int i = 0; i < upgrades.getSlots(); ++i) {
-            ItemStack item = upgrades.getStackInSlot(i);
+            ItemStack item = ItemStackUtil.getStack(upgrades, i);
             if (item.is(upgrade.asItem())) {
                 return true;
             }
@@ -203,7 +203,7 @@ public final class UrnHelper {
     private static boolean containsSimilarItem(ItemStack stack, ItemStack consumedItem) {
         var contents = stack.getOrDefault(LsDataComponents.CONTAINED_ITEMS, ItemContainerContents.EMPTY);
         for (int i = 0; i < contents.getSlots(); ++i) {
-            var stackInSlot = contents.getStackInSlot(i);
+            var stackInSlot = ItemStackUtil.getStack(contents, i);
             if (ItemStack.isSameItem(stackInSlot, consumedItem)) {
                 return true;
             }

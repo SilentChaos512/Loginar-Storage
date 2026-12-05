@@ -2,33 +2,29 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
-            {
-              "function": "minecraft:copy_components",
-              "include": [
-                "minecraft:custom_name",
-                "minecraft:lock",
-                "minecraft:container_loot",
-                "loginar:urn_clay_color",
-                "loginar:urn_gem_color",
-                "loginar:contained_items",
-                "loginar:urn_upgrades"
-              ],
-              "source": "block_entity"
-            }
-          ],
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "minecraft:custom_name",
+              "minecraft:lock",
+              "minecraft:container_loot",
+              "loginar:urn_clay_color",
+              "loginar:urn_gem_color",
+              "loginar:contained_items",
+              "loginar:urn_upgrades"
+            ],
+            "source": "block_entity"
+          },
           "name": "loginar:super_loginar_urn"
         }
       ],
-      "rolls": 1.0
+      "rolls": 1
     }
   ],
   "random_sequence": "loginar:blocks/super_loginar_urn"

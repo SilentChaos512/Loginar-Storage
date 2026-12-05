@@ -5,30 +5,29 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerCopySlot;
+import net.silentchaos512.loginar.setup.LsDataComponents;
 
 import javax.annotation.Nonnull;
 import java.util.function.Predicate;
 
 public class ContainerItemMenu extends AbstractContainerMenu {
     private final ItemStack item;
-    private final IItemHandler itemHandler;
+    private final int inventorySize;
     private final Class<? extends IContainerItem> containerItemClass;
     private int blocked = -1;
 
     public <T extends Item & IContainerItem> ContainerItemMenu(int id, Inventory playerInventory, MenuType<?> containerType, Class<T> containerItemClass) {
         super(containerType, id);
         this.item = getHeldContainerItem(playerInventory.player, containerItemClass);
-        this.itemHandler = containerItemClass.cast(this.item.getItem()).getDeprecatedItemHandler(this.item);
+        this.inventorySize = containerItemClass.cast(this.item.getItem()).getInventorySize(this.item);
         this.containerItemClass = containerItemClass;
 
         Predicate<ItemStack> validItems = s -> containerItemClass.cast(this.item.getItem()).canStore(s);
 
-        for (int i = 0; i < this.itemHandler.getSlots(); ++i) {
+        for (int i = 0; i < this.inventorySize; ++i) {
             int x = 8 + 18 * (i % 9);
             int y = 18 + 18 * (i / 9);
-            addSlot(new ItemHandlerCopySlot(itemHandler, i, x, y) {
+            addSlot(new ComponentContainerSlot(this.item, LsDataComponents.CONTAINED_ITEMS.get(), this.inventorySize, i, x, y) {
                 @Override
                 public boolean mayPlace(@Nonnull ItemStack stack) {
                     return validItems.test(stack);
@@ -36,7 +35,7 @@ public class ContainerItemMenu extends AbstractContainerMenu {
             });
         }
 
-        final int rowCount = this.itemHandler.getSlots() / 9;
+        final int rowCount = this.inventorySize / 9;
         final int yOffset = (rowCount - 4) * 18;
 
         // Player inventory
@@ -78,7 +77,7 @@ public class ContainerItemMenu extends AbstractContainerMenu {
     }
 
     public int getInventoryRows() {
-        return this.itemHandler.getSlots() / 9;
+        return this.inventorySize / 9;
     }
 
     @Override
@@ -99,7 +98,7 @@ public class ContainerItemMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack newStack = stack.copy();
 
-        int containerSlots = itemHandler.getSlots();
+        int containerSlots = this.inventorySize;
         if (index < containerSlots) {
             if (!this.moveItemStackTo(stack, containerSlots, this.slots.size(), true))
                 return ItemStack.EMPTY;
@@ -139,13 +138,13 @@ public class ContainerItemMenu extends AbstractContainerMenu {
 
         // Hotbar swapping via number keys
         if (clickType == ContainerInput.SWAP) {
-            int hotbarId = itemHandler.getSlots() + 27 + button;
+            int hotbarId = this.inventorySize + 27 + button;
             // Block swapping with container
             if (blocked == hotbarId)
                 return false;
 
             Slot hotbarSlot = getSlot(hotbarId);
-            if (slotId <= itemHandler.getSlots() - 1)
+            if (slotId <= this.inventorySize - 1)
                 return !isContainerItem(slot.getItem()) && !isContainerItem(hotbarSlot.getItem());
         }
 

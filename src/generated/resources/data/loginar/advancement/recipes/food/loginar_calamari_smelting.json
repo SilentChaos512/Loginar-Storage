@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:loginar_calamari_smelting"
+        "recipes": "loginar:loginar_calamari_smelting"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

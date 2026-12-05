@@ -7,9 +7,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.items.ComponentItemHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerCopySlot;
+import net.silentchaos512.loginar.item.container.ComponentContainerSlot;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.network.SwapItemFromUrnPayload;
 import net.silentchaos512.loginar.setup.LsDataComponents;
@@ -18,7 +16,6 @@ import net.silentchaos512.loginar.setup.LsMenuTypes;
 public class LoginarUrnSwapperMenu extends AbstractLoginarUrnMenu {
     private final ItemStack item;
     private final int inventorySize;
-    private final IItemHandler itemHandler;
     private final int containerRows;
 
     public LoginarUrnSwapperMenu(int windowId, Inventory inv, RegistryFriendlyByteBuf buf) {
@@ -29,9 +26,8 @@ public class LoginarUrnSwapperMenu extends AbstractLoginarUrnMenu {
         super(LsMenuTypes.LOGINAR_URN_SWAPPER.get(), windowId, getUrnTypeFromItem(itemIn));
         this.item = itemIn;
         this.inventorySize = urnType().totalInventorySize();
-        this.itemHandler = new ComponentItemHandler(this.item, LsDataComponents.CONTAINED_ITEMS.get(), this.inventorySize);
         int rowSize = urnType().size().width();
-        this.containerRows = this.itemHandler.getSlots() / rowSize;
+        this.containerRows = this.inventorySize / rowSize;
 
         // Urn inventory slots
         for (int row = 0; row < containerRows; ++row) {
@@ -39,7 +35,7 @@ public class LoginarUrnSwapperMenu extends AbstractLoginarUrnMenu {
                 int slot = col + row * rowSize;
                 var px = 2 + col * 20;
                 var py = 19 + row * 20;
-                this.addSlot(new GhostSlot(this.itemHandler, slot, px, py));
+                this.addSlot(new GhostSlot(this.item, this.inventorySize, slot, px, py));
             }
         }
     }
@@ -70,9 +66,9 @@ public class LoginarUrnSwapperMenu extends AbstractLoginarUrnMenu {
         return true;
     }
 
-    public static class GhostSlot extends ItemHandlerCopySlot {
-        public GhostSlot(IItemHandler container, int slot, int x, int y) {
-            super(container, slot, x, y);
+    public static class GhostSlot extends ComponentContainerSlot {
+        public GhostSlot(ItemStack urn, int containerSize, int slot, int x, int y) {
+            super(urn, LsDataComponents.CONTAINED_ITEMS.get(), containerSize, slot, x, y);
         }
 
         @Override

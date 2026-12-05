@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "loginar:huge_crystal_clone"
+        "recipes": "loginar:huge_crystal_clone"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
