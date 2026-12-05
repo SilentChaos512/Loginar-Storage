@@ -53,6 +53,8 @@ public final class ModLootTableProvider {
             }
 
             add(LsBlocks.LOGINAR_EGG.get(), createSilkTouchOnlyTable(LsBlocks.LOGINAR_EGG));
+            // Breaking the nest destroys the eggs. Harvest them by right-clicking instead.
+            add(LsBlocks.LOGINAR_NEST.get(), noDrop());
             dropSelf(LsBlocks.FIRE_FLOWER.get());
             add(LsBlocks.POTTED_FIRE_FLOWER.get(), createPotFlowerItemTable(LsBlocks.FIRE_FLOWER));
         }

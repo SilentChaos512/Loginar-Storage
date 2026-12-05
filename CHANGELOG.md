@@ -3,6 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Loginar nests. Wild loginars will occasionally lay a nest of 1-5 loginar eggs (only one nest per chunk), making loginar eggs obtainable in survival mode.
+  - The nesting loginar stays near its nest and furiously defends it, chasing down players who get too close
+  - Right-click a nest to harvest all the eggs, or break it to destroy them. Either one enrages nearby wild loginars for a short time.
+  - If the nesting loginar dies, the eggs will die off one at a time until the nest disappears
+
 ## [26.3-1.6.1] - 2026-12-04
 - Ported to NeoForge 26.3 (requires Silent Lib 13.0+)
 
