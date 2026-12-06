@@ -1,6 +1,9 @@
 package net.silentchaos512.loginar.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
@@ -59,10 +62,14 @@ public class WildLoginar extends Monster implements Loginar {
     /** Extra follow range while enraged, so the loginar can chase down the player who disturbed the nest. */
     private static final Identifier ENRAGED_FOLLOW_RANGE_ID = LoginarMod.getId("enraged_follow_range");
     private static final double ENRAGED_FOLLOW_RANGE_BONUS = 20.0;
+    private static final EntityDataAccessor<Byte> DATA_ANTENNA_STATE = SynchedEntityData.defineId(WildLoginar.class, EntityDataSerializers.BYTE);
 
     @Nullable private BlockPos nestPos;
     /** Ticks remaining that this loginar will stand and fight instead of fleeing, after its nest was disturbed. */
     private int enragedTicks;
+    /** Whether the loginar is currently running away from a player. Server-side only. */
+    private boolean fleeing;
+    private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
 
     public WildLoginar(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -86,6 +93,18 @@ public class WildLoginar extends Monster implements Loginar {
             public boolean canContinueToUse() {
                 return !isStandingGround() && super.canContinueToUse();
             }
+
+            @Override
+            public void start() {
+                super.start();
+                fleeing = true;
+            }
+
+            @Override
+            public void stop() {
+                super.stop();
+                fleeing = false;
+            }
         });
         this.goalSelector.addGoal(4, new WildLoginarFireballAttackGoal(this));
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0D, false));
@@ -105,6 +124,39 @@ public class WildLoginar extends Monster implements Loginar {
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 12.0)
                 .build();
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder entityData) {
+        super.defineSynchedData(entityData);
+        entityData.define(DATA_ANTENNA_STATE, (byte) LoginarAntennaState.NORMAL.ordinal());
+    }
+
+    @Override
+    public LoginarAntennaState getAntennaState() {
+        return LoginarAntennaState.byId(this.entityData.get(DATA_ANTENNA_STATE));
+    }
+
+    @Override
+    public LoginarAntennaLight getAntennaLight() {
+        return antennaLight;
+    }
+
+    private LoginarAntennaState computeAntennaState() {
+        if (isEnraged()) return LoginarAntennaState.ENRAGED;
+        // Only loginars without a nest flee, so this never hides the guarding color
+        if (fleeing) return LoginarAntennaState.FLEEING;
+        if (this.getTarget() != null) return LoginarAntennaState.ATTACKING;
+        if (hasNest()) return LoginarAntennaState.GUARDING;
+        return LoginarAntennaState.NORMAL;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide()) {
+            antennaLight.tick(getAntennaState());
+        }
     }
 
     @Nullable
@@ -185,6 +237,8 @@ public class WildLoginar extends Monster implements Loginar {
         }
         // Also restores the (transient) bonus after the entity is reloaded mid-rage
         updateEnragedFollowRange();
+        // Only sends an update to clients when the value changes
+        this.entityData.set(DATA_ANTENNA_STATE, (byte) computeAntennaState().ordinal());
 
         if (this.tickCount % NEST_CHECK_RATE != 0) return;
 

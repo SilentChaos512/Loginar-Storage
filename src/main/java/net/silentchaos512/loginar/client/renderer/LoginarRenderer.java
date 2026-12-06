@@ -8,6 +8,7 @@ import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.client.model.LoginarModel;
 import net.silentchaos512.loginar.client.renderer.state.LoginarRenderState;
 import net.silentchaos512.loginar.entity.Loginar;
+import net.silentchaos512.loginar.entity.LoginarAntennaLight;
 
 public class LoginarRenderer<T extends Mob & Loginar> extends MobRenderer<T, LoginarRenderState, LoginarModel<LoginarRenderState>> {
     private static final Identifier TEXTURE = LoginarMod.getId("textures/entity/loginar.png");
@@ -20,6 +21,14 @@ public class LoginarRenderer<T extends Mob & Loginar> extends MobRenderer<T, Log
     @Override
     public LoginarRenderState createRenderState() {
         return new LoginarRenderState();
+    }
+
+    @Override
+    public void extractRenderState(T entity, LoginarRenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        LoginarAntennaLight light = entity.getAntennaLight();
+        state.antennaColor = light.getColor(partialTicks);
+        state.antennaPulse = light.getPulse(partialTicks);
     }
 
     @Override
