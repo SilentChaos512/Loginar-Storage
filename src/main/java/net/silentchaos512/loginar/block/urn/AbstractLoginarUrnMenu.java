@@ -55,14 +55,14 @@ public abstract class AbstractLoginarUrnMenu extends AbstractContainerMenu {
                 var slot = col + row * 9 + 9;
                 var px = 8 + col * 18 + xOffset;
                 var py = 103 + row * 18 + yOffset;
-                this.addSlot(new Slot(playerInventory, slot, px, py));
+                this.addSlot(new Slot(playerInventory, slot, px, py, Slot.Section.INVENTORY));
             }
         }
 
         for(int slot = 0; slot < 9; ++slot) {
             var px = 8 + slot * 18 + xOffset;
             var py = 161 + yOffset;
-            this.addSlot(new Slot(playerInventory, slot, px, py));
+            this.addSlot(new Slot(playerInventory, slot, px, py, Slot.Section.HOTBAR));
         }
     }
 }

@@ -67,7 +67,7 @@ public class LoginarUrnMenu extends AbstractLoginarUrnMenu {
 
     public static class UrnSlot extends Slot {
         public UrnSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
+            super(container, slot, x, y, Slot.Section.CONTAINER);
         }
 
         @Override

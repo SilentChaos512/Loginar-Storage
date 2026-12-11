@@ -1,6 +1,5 @@
 package net.silentchaos512.loginar.client.model;
 
-import net.minecraft.client.model.BabyModelTransform;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,7 +12,7 @@ import net.silentchaos512.loginar.client.renderer.state.LoginarRenderState;
 import java.util.Set;
 
 public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
-	public static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(
+	public static final MeshTransformer BABY_TRANSFORMER = new LoginarBabyModelTransform(
 			true,
 			1.0f,
 			0.0f,

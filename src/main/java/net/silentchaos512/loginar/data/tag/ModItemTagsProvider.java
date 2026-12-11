@@ -60,7 +60,7 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .add(key(Items.FIRE_CHARGE));
         tag(LsTags.Items.ORE_CRATE_CAN_STORE)
                 .addTag(Tags.Items.RAW_MATERIALS)
-                .addTag(Tags.Items.ORES)
+                .addTag(Tags.BlockItems.ORES.item())
                 .addTag(ItemTags.COALS);
         tag(LsTags.Items.SEED_BAG_CAN_STORE)
                 .addTag(Tags.Items.SEEDS)

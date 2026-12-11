@@ -177,6 +177,6 @@ public enum UrnTypes implements StringRepresentable {
 
     public static UrnTypes read(ByteBuf buf) {
         byte b = buf.readByte();
-        return values()[Mth.clamp(b, 0, values().length - 1)];
+        return values()[Math.clamp(b, 0, values().length - 1)];
     }
 }

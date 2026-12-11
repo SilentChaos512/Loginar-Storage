@@ -137,7 +137,7 @@ dependencies {
 
     // Silent Gear
     if (project.hasProperty("silentgear_version")) {
-        compileOnly("net.silentchaos512:silent-gear-${minecraft_version}-neoforge:${project.silentgear_version}")
+        compileOnly("net.silentchaos512:silent-gear-${project.findProperty("silentgear_minecraft_version") ?: minecraft_version}-neoforge:${project.silentgear_version}")
     }
 
     // JEI

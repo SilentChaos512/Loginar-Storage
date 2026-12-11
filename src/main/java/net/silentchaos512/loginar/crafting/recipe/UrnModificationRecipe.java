@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.crafting.recipe;
 
+import net.minecraft.util.CommonColors;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -92,7 +93,7 @@ public class UrnModificationRecipe extends CustomRecipe {
     private static void applyDyes(ItemStack urn, Collection<ItemStack> dyes) {
         List<Integer> colors = new ArrayList<>();
         for (var dye : dyes) {
-            getDyeColor(dye).ifPresent(dyeColor -> colors.add(dyeColor.getTextureDiffuseColor()));
+            getDyeColor(dye).ifPresent(dyeColor -> colors.add(CommonColors.TEXTURE_TINT_COLORS.pick(dyeColor)));
         }
         int finalColor = ColorUtils.blend(ColorBlendAlgorithm.MIXBOX, colors);
         urn.set(LsDataComponents.URN_CLAY_COLOR, new Color(finalColor));

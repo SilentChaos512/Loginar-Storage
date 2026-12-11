@@ -40,7 +40,7 @@ public class LoginarAntennaLight {
     }
 
     private float getProgress(float partialTick) {
-        return Mth.clamp((fadeTicks + partialTick) / FADE_TICKS, 0f, 1f);
+        return Math.clamp((fadeTicks + partialTick) / FADE_TICKS, 0f, 1f);
     }
 
     /**

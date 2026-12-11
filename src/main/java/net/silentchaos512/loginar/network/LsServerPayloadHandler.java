@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.network;
 
+import net.silentchaos512.loginar.util.ExtraDataMenuProvider;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,13 +44,13 @@ public class LsServerPayloadHandler {
                 // Find and try to open a compatible urn
                 ItemStack urn = UrnHelper.selectSwapperUrnToOpen(serverPlayer);
                 if (!urn.isEmpty()) {
-                    serverPlayer.openMenu(
+                    serverPlayer.openMenu(new ExtraDataMenuProvider(
                             new SimpleMenuProvider(
                                     (id, inv, p) -> new LoginarUrnSwapperMenu(id, inv, urn),
                                     urn.getHoverName()
                             ),
                             buf -> ItemStack.STREAM_CODEC.encode(buf, urn)
-                    );
+                    ));
                 } else {
                     serverPlayer.sendSystemMessage(TextUtil.misc("swapper.noCompatibleUrn"));
                 }

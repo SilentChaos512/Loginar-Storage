@@ -14,7 +14,7 @@ public class LoginarChunkFilter implements PlacementFilter {
 
     @Override
     public boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
-        return WildLoginar.isSpawningChunk(context.getLevel(), pos);
+        return WildLoginar.isSpawningChunk(context.level(), pos);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.setup;
 
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -146,13 +147,15 @@ public class LsItems {
             "loginar_spawn_egg",
             SpawnEggItem::new,
             properties -> properties
-                    .spawnEgg(LsEntityTypes.LOGINAR.get())
+                    .spawns(LsEntityTypes.LOGINAR.get())
+                    .dispensed(DispenseBehaviorIds.SPAWN_EGG)
     );
     public static final DeferredItem<SpawnEggItem> FRIENDLY_LOGINAR_SPAWN_EGG = register(
             "friendly_loginar_spawn_egg",
             SpawnEggItem::new,
             properties -> properties
-                    .spawnEgg(LsEntityTypes.FRIENDLY_LOGINAR.get())
+                    .spawns(LsEntityTypes.FRIENDLY_LOGINAR.get())
+                    .dispensed(DispenseBehaviorIds.SPAWN_EGG)
     );
 
     static <T extends Item> DeferredItem<T> register(String name, Function<Item.Properties, T> item) {

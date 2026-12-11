@@ -2,7 +2,7 @@ package net.silentchaos512.loginar.item.container;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,16 +21,16 @@ public class ContainerItemScreen extends AbstractContainerScreen<ContainerItemMe
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0, this.imageWidth, this.inventoryRows * 18 + 17, 256, 256);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y + this.inventoryRows * 18 + 17, 0, 126, this.imageWidth, 96, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, 0, 0, this.imageWidth, this.inventoryRows * 18 + 17, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y + this.inventoryRows * 18 + 17, 0, 126, this.imageWidth, 96, 256, 256);
     }
 
 //    @Override
-//    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+//    protected void extractLabels(GuiGraphicsExtractor graphics) {
 //        graphics.text(this.font, title.getString(), 8, 6, 0xFF404040, false);
 //        graphics.text(this.font, playerInventory.getDisplayName().getString(), 8, this.imageHeight - 96 + 2, 0xFF404040, false);
 //    }

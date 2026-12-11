@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.block.urn;
 
+import net.silentchaos512.loginar.util.ExtraDataMenuProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -52,13 +53,13 @@ public class LoginarUrnBlockItem extends BlockItem {
     }
 
     public void openContainer(ServerPlayer player, ItemStack stack) {
-        player.openMenu(
+        player.openMenu(new ExtraDataMenuProvider(
                 new SimpleMenuProvider(
                         (id, inv, z) -> new LoginarUrnBackpackMenu(id, inv, stack),
                         stack.getHoverName()
                 ),
                 buf -> ItemStack.STREAM_CODEC.encode(buf, stack)
-        );
+        ));
     }
 
     @Override

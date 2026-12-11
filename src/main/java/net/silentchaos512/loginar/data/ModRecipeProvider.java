@@ -2,6 +2,8 @@ package net.silentchaos512.loginar.data;
 
 import net.minecraft.core.HolderGetter;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
@@ -20,6 +22,7 @@ import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.silentchaos512.lib.data.recipe.ExtendedShapedRecipeBuilder;
 import net.silentchaos512.lib.data.recipe.LibRecipeProvider;
 import net.silentchaos512.lib.util.Color;
@@ -38,15 +41,20 @@ public class ModRecipeProvider extends LibRecipeProvider {
         super(recipeOutput, advancementOutput, LoginarMod.MOD_ID);
     }
 
+    // DeferredItem is both ItemLike and Holder<Item>, which makes the vanilla has(...) overloads ambiguous
+    protected Criterion<InventoryChangeTrigger.TriggerInstance> has(DeferredItem<?> item) {
+        return has((ItemLike) item);
+    }
+
     @Override
     protected void buildRecipes() {
-        SimpleCookingRecipeBuilder.smelting(Ingredient.of(LsItems.LOGINAR_TENTACLE), RecipeCategory.FOOD, CookingBookCategory.FOOD, LsItems.LOGINAR_CALAMARI, 0.35f, 200)
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(LsItems.LOGINAR_TENTACLE.get()), RecipeCategory.FOOD, CookingBookCategory.FOOD, LsItems.LOGINAR_CALAMARI, 0.35f, 200)
                 .unlockedBy("has_item", has(LsItems.LOGINAR_TENTACLE))
                 .save(this.output, modId("loginar_calamari_smelting"));
-        SimpleCookingRecipeBuilder.smoking(Ingredient.of(LsItems.LOGINAR_TENTACLE), RecipeCategory.FOOD, LsItems.LOGINAR_CALAMARI, 0.35f, 100)
+        SimpleCookingRecipeBuilder.smoking(Ingredient.of(LsItems.LOGINAR_TENTACLE.get()), RecipeCategory.FOOD, LsItems.LOGINAR_CALAMARI, 0.35f, 100)
                 .unlockedBy("has_item", has(LsItems.LOGINAR_TENTACLE))
                 .save(this.output, modId("loginar_calamari_smoking"));
-        SimpleCookingRecipeBuilder.campfireCooking(Ingredient.of(LsItems.LOGINAR_TENTACLE), RecipeCategory.FOOD, LsItems.LOGINAR_CALAMARI, 0.35f, 600)
+        SimpleCookingRecipeBuilder.campfireCooking(Ingredient.of(LsItems.LOGINAR_TENTACLE.get()), RecipeCategory.FOOD, LsItems.LOGINAR_CALAMARI, 0.35f, 600)
                 .unlockedBy("has_item", has(LsItems.LOGINAR_TENTACLE))
                 .save(this.output, modId("loginar_calamari_campfire_cooking"));
 

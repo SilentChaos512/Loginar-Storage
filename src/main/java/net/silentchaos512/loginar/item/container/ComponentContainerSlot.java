@@ -1,6 +1,7 @@
 package net.silentchaos512.loginar.item.container;
 
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -18,7 +19,7 @@ public class ComponentContainerSlot extends StackCopySlot {
     private final int index;
 
     public ComponentContainerSlot(ItemStack holder, DataComponentType<ItemContainerContents> component, int containerSize, int index, int x, int y) {
-        super(index, x, y);
+        super(index, x, y, Slot.Section.CONTAINER);
         this.holder = holder;
         this.component = component;
         this.containerSize = containerSize;

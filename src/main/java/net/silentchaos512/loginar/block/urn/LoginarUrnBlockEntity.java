@@ -2,6 +2,7 @@ package net.silentchaos512.loginar.block.urn;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
@@ -180,7 +181,7 @@ public class LoginarUrnBlockEntity extends RandomizableContainerBlockEntity impl
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tags = super.getUpdateTag(registries);
         tags.putInt(UrnHelper.NBT_CLAY_COLOR, this.clayColor.getColor() & 0xFFFFFF);
         tags.putInt(UrnHelper.NBT_GEM_COLOR, this.gemColor.getColor() & 0xFFFFFF);

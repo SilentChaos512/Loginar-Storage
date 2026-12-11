@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.block.urn;
 
+import net.silentchaos512.loginar.util.ExtraDataMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -87,10 +88,10 @@ public class LoginarUrnBlock extends BaseEntityBlock {
         } else {
             BlockEntity blockentity = level.getBlockEntity(pos);
             if (blockentity instanceof LoginarUrnBlockEntity urn) {
-                player.openMenu(urn, buf -> {
+                player.openMenu(new ExtraDataMenuProvider(urn, buf -> {
                     buf.writeByte(this.type.totalInventorySize());
                     buf.writeByte(this.type.ordinal());
-                });
+                }));
 //                player.awardStat(Stats.OPEN_SHULKER_BOX);
                 PiglinAi.angerNearbyPiglins(serverLevel, player, true);
 

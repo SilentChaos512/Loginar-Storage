@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.setup;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -39,7 +40,7 @@ public class LsBlocks {
                     .mapColor(MapColor.COLOR_CYAN)
                     .forceSolidOn()
                     .strength(0.5F)
-                    .sound(SoundType.METAL)
+                    .sound(BlockSoundSets.METAL)
                     .randomTicks()
                     .noOcclusion()
                     .pushReaction(PushReaction.POPPED)
@@ -51,7 +52,7 @@ public class LsBlocks {
             properties -> properties
                     .mapColor(MapColor.NETHER)
                     .strength(0.5F)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
                     .randomTicks()
                     .noOcclusion()
                     .pushReaction(PushReaction.POPPED)
@@ -61,7 +62,7 @@ public class LsBlocks {
             "fire_flower",
             properties -> new FlowerBlock(MobEffects.FIRE_RESISTANCE, 12f, properties),
             properties -> properties
-                    .sound(SoundType.GRASS)
+                    .sound(BlockSoundSets.GRASS)
                     .strength(0)
                     .noCollision()
     );
