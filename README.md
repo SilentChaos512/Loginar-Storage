@@ -1,6 +1,28 @@
 # Loginar Storage
 
-Loginar Storage aims to improve inventory management by adding new ways to store and transport items. The mod is meant to "fit in" with vanilla, while also being useful in a heavily modded environment.
+**Storage and inventory improvements... and alien squid dudes.**
+
+Loginar Storage adds colorful urns that keep their contents when you pick them up, small bags that collect one kind of item each, and the strange creatures you have to hunt to make them. It aims to fit in with vanilla while still being useful in big modpacks.
+
+## Features
+
+- **Loginars:** shy, squid-like aliens that live deep underground (below Y 9) in certain chunks, much like slime chunks. They drop antennae (the key crafting material), tentacles you can cook, and the occasional fire pearl. Using an antenna inside a loginar chunk makes it shine faintly.
+- **Loginar nests:** wild loginars sometimes lay a nest of 1–5 eggs and defend it fiercely. If the mother dies, the eggs die off one by one.
+- **Loginar dungeons:** underground structures that can hold urns full of loot.
+- **Loginar urns:** placeable, portable containers in six sizes, from Tiny (9 slots) to Super (108 slots). They keep their contents when broken, like shulker boxes, and you can color them with any terracotta, gem or dye.
+- **Crystals:** each urn size needs a matching crystal. Your first crystal of each size is hard to make, but you can clone it cheaply.
+- **Urn upgrades:** Backpack (open without placing; press I), Vacuum (pull in nearby items), Item Swapper (swap your held item; press X) and Supplier (refill your hand automatically when a stack runs out).
+- **Bags and boxes:** Lunch Box, Potion Pouch, Seed Bag, Gem Bag, Ore Crate, Flower Basket and Wood Rack. Each holds one kind of item, and most pick their items up automatically. What each accepts is set by an item tag.
+- **Also included:** the Fire Flinger and advancements.
+
+See the [Modrinth](https://modrinth.com/mod/loginar-storage) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/loginar-storage) page for more detail, and the [wiki](https://github.com/SilentChaos512/Loginar-Storage/wiki) for advanced information.
+
+## Requirements
+
+- NeoForge (current versions; older Minecraft versions were released for Forge)
+- Silent Lib (required)
+- JEI (recommended, for viewing recipes)
+- Silent Gear (optional, for gem colors)
 
 ## Links and Downloads
 
