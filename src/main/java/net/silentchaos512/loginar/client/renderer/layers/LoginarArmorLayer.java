@@ -13,7 +13,7 @@ import net.minecraft.world.item.equipment.Equippable;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.client.model.LoginarModel;
 import net.silentchaos512.loginar.client.renderer.state.LoginarRenderState;
-import net.silentchaos512.loginar.util.Const;
+import net.silentchaos512.loginar.client.setup.LsEquipmentLayers;
 
 public class LoginarArmorLayer extends RenderLayer<LoginarRenderState, LoginarModel<LoginarRenderState>> {
     public static final ModelLayerLocation MODEL_LAYER = new ModelLayerLocation(LoginarMod.getId("loginar_armor"), "main");
@@ -33,7 +33,7 @@ public class LoginarArmorLayer extends RenderLayer<LoginarRenderState, LoginarMo
         if (armorEquippable != null && armorEquippable.assetId().isPresent() && !state.isBaby) {
             this.equipmentRenderer
                     .renderLayers(
-                            Const.LOGINAR_BODY_LAYER.getValue(),
+                            LsEquipmentLayers.LOGINAR_BODY_LAYER.getValue(),
                             armorEquippable.assetId().get(),
                             this.adultModel,
                             state,
