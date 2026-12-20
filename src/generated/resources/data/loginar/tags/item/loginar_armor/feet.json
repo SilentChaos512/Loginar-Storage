@@ -1,3 +1,9 @@
 {
-  "values": []
+  "values": [
+    "loginar:copper_loginar_boots",
+    "loginar:iron_loginar_boots",
+    "loginar:golden_loginar_boots",
+    "loginar:diamond_loginar_boots",
+    "loginar:netherite_loginar_boots"
+  ]
 }

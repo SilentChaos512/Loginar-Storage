@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "#c:ingots/copper",
+    "l": "#c:leathers"
+  },
+  "pattern": [
+    "# #",
+    "#l#"
+  ],
+  "result": {
+    "id": "loginar:copper_loginar_boots"
+  }
+}

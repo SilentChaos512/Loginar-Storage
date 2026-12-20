@@ -1,20 +1,19 @@
 package net.silentchaos512.loginar.setup;
 
 import net.minecraft.core.dispenser.DispenseBehaviorIds;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.item.equipment.Equippable;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.item.*;
-import net.silentchaos512.loginar.util.Const;
 
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
@@ -103,6 +102,10 @@ public class LsItems {
             LsItems::unstackable
     );
 
+    // Loginar armor
+    public static final Map<LoginarArmorMaterial, DeferredItem<Item>> LOGINAR_BODY_ARMOR = registerArmor("loginar_armor", LoginarArmorMaterial::bodyArmor);
+    public static final Map<LoginarArmorMaterial, DeferredItem<Item>> LOGINAR_BOOTS = registerArmor("loginar_boots", LoginarArmorMaterial::boots);
+
     // Misc
     public static final DeferredItem<FireFlingerItem> FIRE_FLINGER = register(
             "fire_flinger",
@@ -110,38 +113,6 @@ public class LsItems {
             properties -> properties
                     .durability(64)
                     .stacksTo(1)
-    );
-    public static final DeferredItem<Item> LOGINAR_BODY_ARMOR = register(
-            "loginar_body_armor",
-            Item::new,
-            properties -> properties
-                    .component(
-                            DataComponents.EQUIPPABLE,
-                            Equippable.builder(EquipmentSlot.BODY)
-                                    .setEquipSound(SoundEvents.HARNESS_EQUIP)
-                                    .setAsset(Const.LOGINAR_BODY_ARMOR_EQUIPMENT_ASSET)
-                                    .setAllowedEntities(LsEntityTypes.FRIENDLY_LOGINAR.get())
-                                    .setEquipOnInteract(true)
-                                    .setCanBeSheared(true)
-                                    .setShearingSound(SoundEvents.SADDLE_UNEQUIP)
-                                    .build()
-                    )
-    );
-    public static final DeferredItem<Item> LOGINAR_BOOTS = register(
-            "loginar_boots",
-            Item::new,
-            properties -> properties
-                    .component(
-                            DataComponents.EQUIPPABLE,
-                            Equippable.builder(EquipmentSlot.FEET)
-                                    .setEquipSound(SoundEvents.HARNESS_EQUIP)
-                                    .setAsset(Const.LOGINAR_BODY_ARMOR_EQUIPMENT_ASSET)
-                                    .setAllowedEntities(LsEntityTypes.FRIENDLY_LOGINAR.get())
-                                    .setEquipOnInteract(true)
-                                    .setCanBeSheared(true)
-                                    .setShearingSound(SoundEvents.SADDLE_UNEQUIP)
-                                    .build()
-                    )
     );
     public static final DeferredItem<SpawnEggItem> LOGINAR_SPAWN_EGG = register(
             "loginar_spawn_egg",
@@ -168,6 +139,14 @@ public class LsItems {
 
     static DeferredItem<Item> registerSimpleItem(String name) {
         return ITEMS.registerItem(name, Item::new);
+    }
+
+    private static Map<LoginarArmorMaterial, DeferredItem<Item>> registerArmor(String name, BiFunction<LoginarArmorMaterial, Item.Properties, Item.Properties> properties) {
+        Map<LoginarArmorMaterial, DeferredItem<Item>> items = new EnumMap<>(LoginarArmorMaterial.class);
+        for (LoginarArmorMaterial material : LoginarArmorMaterial.values()) {
+            items.put(material, register(material.itemPrefix() + "_" + name, Item::new, p -> properties.apply(material, p)));
+        }
+        return Collections.unmodifiableMap(items);
     }
 
     private static Item.Properties unstackable(Item.Properties properties) {
@@ -215,6 +194,10 @@ public class LsItems {
             event.accept(SEED_BAG.get());
             event.accept(WOOD_RACK.get());
             event.accept(FIRE_FLINGER.get());
+        }
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            LOGINAR_BODY_ARMOR.values().forEach(event::accept);
+            LOGINAR_BOOTS.values().forEach(event::accept);
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(LOGINAR_SPAWN_EGG.get());

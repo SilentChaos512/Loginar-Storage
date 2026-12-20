@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#minecraft:netherite_tool_materials",
+  "base": "loginar:diamond_loginar_armor",
+  "result": {
+    "id": "loginar:netherite_loginar_armor"
+  },
+  "template": "minecraft:netherite_upgrade_smithing_template"
+}

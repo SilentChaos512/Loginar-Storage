@@ -1,11 +1,9 @@
 package net.silentchaos512.loginar.setup;
 
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.silentchaos512.loginar.LoginarMod;
@@ -16,14 +14,6 @@ public final class LsTags {
 
         private static TagKey<Block> mod(String path) {
             return BlockTags.create(LoginarMod.getId(path));
-        }
-    }
-
-    public static final class DamageTypes {
-        public static final TagKey<DamageType> BYPASSES_LOGINAR_ARMOR = mod("bypasses_loginar_armor");
-
-        private static TagKey<DamageType> mod(String path) {
-            return TagKey.create(Registries.DAMAGE_TYPE, LoginarMod.getId(path));
         }
     }
 

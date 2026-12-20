@@ -3,6 +3,16 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Armor for friendly loginars, in copper, iron, gold, diamond, and netherite. Right-click your tamed loginar to equip it, and use shears to remove it.
+  - Body armor protects the loginar from rain (but not from being in water). The cloth portion can be dyed, either by crafting or by using dye on a loginar wearing it.
+  - Boots for all six tentacles
+- Water Walking enchantment for loginar boots, which lets the loginar walk across water
+- Advancement for equipping a loginar with both body armor and boots
+### Fixed
+- Loginars sinking into lava instead of walking on it
+
 ## [26.4-1.7.0] - 2026-12-20
 - Ported to NeoForge 26.4 (requires NeoForge 26.4.0.25-beta+ and Silent Lib 14.0+)
 ### Fixed

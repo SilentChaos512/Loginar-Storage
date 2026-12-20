@@ -37,6 +37,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.block.LoginarNestBlock;
 import net.silentchaos512.loginar.entity.ai.goal.WildLoginarFireballAttackGoal;
@@ -328,6 +329,11 @@ public class WildLoginar extends Monster implements Loginar {
     @Override
     public boolean canStandOnFluid(FluidState fluid) {
         return fluid.is(FluidTags.LAVA);
+    }
+
+    @Override
+    public VoxelShape getLiquidCollisionShape() {
+        return FLUID_SURFACE_SHAPE;
     }
 
     @Override

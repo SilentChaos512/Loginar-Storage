@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.data.client;
 
+import net.minecraft.client.color.item.Dye;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ItemModelOutput;
 import net.minecraft.client.data.models.model.*;
@@ -7,6 +8,7 @@ import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.client.renderer.item.properties.ContainsItems;
@@ -58,8 +60,24 @@ public class ModItemModelProvider extends ItemModelGenerators {
         generatedFilledAndEmptyContainerItem(LsItems.SEED_BAG.get(), "seed_bag_filled", "seed_bag");
         generatedFilledAndEmptyContainerItem(LsItems.WOOD_RACK.get(), "wood_rack_filled", "wood_rack");
 
+        LsItems.LOGINAR_BODY_ARMOR.values().forEach(item -> generateLoginarBodyArmor(item.get()));
+        LsItems.LOGINAR_BOOTS.values().forEach(item -> generateFlatItem(item.get(), ModelTemplates.FLAT_ITEM));
+
         generateFlatItem(LsItems.LOGINAR_SPAWN_EGG.get(), ModelTemplates.FLAT_ITEM);
         generateFlatItem(LsItems.FRIENDLY_LOGINAR_SPAWN_EGG.get(), ModelTemplates.FLAT_ITEM);
+    }
+
+    private void generateLoginarBodyArmor(Item item) {
+        // All materials share the same dyeable cloth texture
+        var model = ModelTemplates.TWO_LAYERED_ITEM.create(
+                ModelLocationUtils.getModelLocation(item),
+                TextureMapping.layered(
+                        new Material(LoginarMod.getId("item/loginar_armor_cloth")),
+                        TextureMapping.getItemTexture(item)
+                ),
+                this.modelOutput
+        );
+        this.itemModelOutput.accept(item, ItemModelUtils.tintedModel(model, new Dye(DyedItemColor.LEATHER_COLOR)));
     }
 
     private void generateLoginarUrn(DeferredBlock<?> block) {

@@ -4,9 +4,12 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.predicates.entity.EntityEquipmentPredicate;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.advancements.triggers.ConsumeItemTrigger;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.triggers.PlayerInteractTrigger;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.advancements.AdvancementSubProvider;
@@ -19,8 +22,13 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.ItemLike;
 import net.silentchaos512.lib.util.NameUtils;
 import net.silentchaos512.loginar.LoginarMod;
+import net.silentchaos512.loginar.item.LoginarArmorMaterial;
 import net.silentchaos512.loginar.setup.LsBlocks;
+import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsItems;
+import net.silentchaos512.loginar.setup.LsTags;
+
+import java.util.Optional;
 
 
 public class ModAdvancementProvider extends AdvancementSubProvider {
@@ -67,6 +75,30 @@ public class ModAdvancementProvider extends AdvancementSubProvider {
                 )
                 .addCriterion("eat_item", ConsumeItemTrigger.TriggerInstance.usedItem(itemHolderGetter, LsItems.LOGINAR_CALAMARI))
                 .save(consumer, id("loginar_calamari"));
+
+        // The entity is checked after the item is used, so this is granted when equipping the second piece
+        var fullyArmored = EntityPredicate.Builder.entity()
+                .of(this.output.lookup(Registries.ENTITY_TYPE), LsEntityTypes.FRIENDLY_LOGINAR.get())
+                .equipment(EntityEquipmentPredicate.Builder.equipment()
+                        .body(ItemPredicate.Builder.item().of(itemHolderGetter, LsTags.Items.LOGINAR_ARMOR_BODY))
+                        .feet(ItemPredicate.Builder.item().of(itemHolderGetter, LsTags.Items.LOGINAR_ARMOR_FEET))
+                );
+        var armoredLoginar = Advancement.Builder.advancement()
+                .parent(root)
+                .display(
+                        LsItems.LOGINAR_BODY_ARMOR.get(LoginarArmorMaterial.DIAMOND).get(),
+                        title("armored_loginar"),
+                        description("armored_loginar"),
+                        AdvancementType.TASK,
+                        true,
+                        true,
+                        false
+                )
+                .addCriterion("equip_armor", PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(
+                        ItemPredicate.Builder.item().of(itemHolderGetter, LsTags.Items.LOGINAR_ARMOR),
+                        Optional.of(EntityPredicate.wrap(fullyArmored))
+                ))
+                .save(consumer, id("armored_loginar"));
     }
 
     private static AdvancementHolder simpleGetItem(BootstrapContext<Advancement> consumer, ItemLike item, AdvancementHolder parent) {

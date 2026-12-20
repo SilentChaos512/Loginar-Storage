@@ -1,3 +1,9 @@
 {
-  "values": []
+  "values": [
+    "loginar:copper_loginar_armor",
+    "loginar:iron_loginar_armor",
+    "loginar:golden_loginar_armor",
+    "loginar:diamond_loginar_armor",
+    "loginar:netherite_loginar_armor"
+  ]
 }

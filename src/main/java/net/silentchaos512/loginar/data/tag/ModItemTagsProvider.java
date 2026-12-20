@@ -48,12 +48,13 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
         tag(LsTags.Items.GEM_BAG_CAN_STORE)
                 .addTag(Tags.Items.GEMS)
                 .add(key(Items.HEART_OF_THE_SEA));
-        // TODO: Make tags for loginar body armor and boots
-        tag(LsTags.Items.LOGINAR_ARMOR_BODY);
-        tag(LsTags.Items.LOGINAR_ARMOR_FEET);
+        builder(LsTags.Items.LOGINAR_ARMOR_BODY, LsItems.LOGINAR_BODY_ARMOR.values().toArray(ItemLike[]::new));
+        builder(LsTags.Items.LOGINAR_ARMOR_FEET, LsItems.LOGINAR_BOOTS.values().toArray(ItemLike[]::new));
         tag(LsTags.Items.LOGINAR_ARMOR)
                 .addTag(LsTags.Items.LOGINAR_ARMOR_BODY)
                 .addTag(LsTags.Items.LOGINAR_ARMOR_FEET);
+        tag(ItemTags.CAULDRON_CAN_REMOVE_DYE).addTag(LsTags.Items.LOGINAR_ARMOR_BODY);
+        tag(ItemTags.DURABILITY_ENCHANTABLE).addTag(LsTags.Items.LOGINAR_ARMOR);
         tag(LsTags.Items.LOGINAR_FOOD)
                 .addTag(ItemTags.COALS)
                 .add(key(Items.FIRE_CHARGE));

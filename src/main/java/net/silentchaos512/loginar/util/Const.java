@@ -3,8 +3,6 @@ package net.silentchaos512.loginar.util;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.equipment.EquipmentAsset;
-import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.silentchaos512.loginar.LoginarMod;
 
@@ -21,9 +19,6 @@ public final class Const {
             Registries.LOOT_TABLE,
             LoginarMod.getId("entities/loginar")
     );
-
-    // Equipment Assets
-    public static final ResourceKey<EquipmentAsset> LOGINAR_BODY_ARMOR_EQUIPMENT_ASSET = ResourceKey.create(EquipmentAssets.ROOT_ID, LoginarMod.getId("loginar_body_armor"));
 
     private Const() {}
 }

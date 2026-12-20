@@ -1,6 +1,12 @@
 package net.silentchaos512.loginar.entity;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
 public interface Loginar {
+    /** Just above the surface of a fluid source block, so a loginar standing on the fluid is not considered to be in it. */
+    VoxelShape FLUID_SURFACE_SHAPE = Block.column(16.0, 0.0, 15.0);
+
     /**
      * @return The current state, as synced from the server
      */

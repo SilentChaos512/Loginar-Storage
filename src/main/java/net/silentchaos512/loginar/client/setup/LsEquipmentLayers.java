@@ -10,6 +10,8 @@ import net.neoforged.fml.common.asm.enumextension.EnumProxy;
 public final class LsEquipmentLayers {
     public static final EnumProxy<EquipmentClientInfo.LayerType> LOGINAR_BODY_LAYER = new EnumProxy<>(
             EquipmentClientInfo.LayerType.class, "loginar:armor");
+    public static final EnumProxy<EquipmentClientInfo.LayerType> LOGINAR_BOOTS_LAYER = new EnumProxy<>(
+            EquipmentClientInfo.LayerType.class, "loginar:boots");
 
     private LsEquipmentLayers() {}
 }

@@ -27,6 +27,7 @@ public class ModLanguageProvider extends LanguageProvider {
         advancement("super_loginar_urn", "Davy Jones' Locker", "Craft a super loginar urn");
         advancement("loginar_dungeon", "Breaking and Entering", "Find a loginar dungeon");
         advancement("loginar_calamari", "Squidward, Was That You?", "Eat some loginar calamari");
+        advancement("armored_loginar", "Dressed to Krill", "Equip your loginar with both body armor and boots");
 
         // Blocks
         addBlock(LsBlocks.TINY_LOGINAR_URN, "Tiny Loginar Urn");
@@ -48,6 +49,11 @@ public class ModLanguageProvider extends LanguageProvider {
         add("container", "ore_crate", "Ore Crate");
         add("container", "seed_bag", "Seed Bag");
         add("container", "wood_rack", "Wood Rack");
+
+        // Enchantments
+        add("enchantment", "water_walking", "Water Walking");
+        // Used by mods which display enchantment descriptions
+        add("enchantment", "water_walking.desc", "Allows a friendly loginar to walk on water");
 
         // Entities
         addEntityType(LsEntityTypes.LOGINAR, "Loginar");
@@ -73,6 +79,9 @@ public class ModLanguageProvider extends LanguageProvider {
         addItem(LsItems.LARGE_CRYSTAL, "Large Crystal");
         addItem(LsItems.HUGE_CRYSTAL, "Huge Crystal");
         addItem(LsItems.SUPER_CRYSTAL, "Super Crystal");
+        // Loginar armor
+        LsItems.LOGINAR_BODY_ARMOR.forEach((material, item) -> addItem(item, capitalize(material.itemPrefix()) + " Loginar Armor"));
+        LsItems.LOGINAR_BOOTS.forEach((material, item) -> addItem(item, capitalize(material.itemPrefix()) + " Loginar Boots"));
         // Urn Upgrades
         addItem(LsItems.BACKPACK_UPGRADE, "Backpack Urn Upgrade");
         addItemSub(LsItems.BACKPACK_UPGRADE, "desc", "Allows the urn to be opened without placing it");
@@ -114,6 +123,10 @@ public class ModLanguageProvider extends LanguageProvider {
         add("subtitles.entity.loginar.death", "Loginar dies");
         add("subtitles.entity.loginar.hurt", "Loginar hurt");
         add("subtitles.entity.loginar.idle", "Loginar purrs");
+    }
+
+    private static String capitalize(String str) {
+        return Character.toUpperCase(str.charAt(0)) + str.substring(1);
     }
 
     private void add(String prefix, String suffix, String value) {

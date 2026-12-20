@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "loginar:item/loginar_armor_cloth",
+    "layer1": "loginar:item/copper_loginar_armor"
+  }
+}

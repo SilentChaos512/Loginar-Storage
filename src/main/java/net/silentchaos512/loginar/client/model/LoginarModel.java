@@ -24,6 +24,16 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 
 	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
 	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(LoginarMod.getId("loginar"), "main");
+	private static final PartPose BODY_POSE = PartPose.offset(0.0F, 24.0F, 0.0F);
+	private static final PartPose TENTACLE_RIGHT_FRONT_POSE = PartPose.offset(-3.0F, -7.0F, -4.0F);
+	private static final PartPose TENTACLE_RIGHT_MIDDLE_POSE = PartPose.offset(-4.0F, -7.0F, 0.0F);
+	private static final PartPose TENTACLE_RIGHT_REAR_POSE = PartPose.offset(-3.0F, -7.0F, 4.0F);
+	private static final PartPose TENTACLE_LEFT_FRONT_POSE = PartPose.offset(3.0F, -7.0F, -4.0F);
+	private static final PartPose TENTACLE_LEFT_MIDDLE_POSE = PartPose.offset(4.0F, -7.0F, 0.0F);
+	private static final PartPose TENTACLE_LEFT_REAR_POSE = PartPose.offset(3.0F, -7.0F, 4.0F);
+	private static final PartPose ANTENNA_RIGHT_POSE = PartPose.offsetAndRotation(-2.0F, -20.0F, -3.5F, 0.0F, 0.5236F, 0.0F);
+	private static final PartPose ANTENNA_LEFT_POSE = PartPose.offsetAndRotation(2.0F, -20.0F, -3.5F, 0.0F, -0.5236F, 0.0F);
+
 	private final ModelPart body;
 	private final ModelPart tentacleLeftFront;
 	private final ModelPart tentacleRightFront;
@@ -53,27 +63,44 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 
 		PartDefinition body = partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-6.0F, -18.0F, -6.0F, 12.0F, 10.0F, 12.0F, new CubeDeformation(0.0F))
 				.texOffs(36, 0).addBox(-4.0F, -20.0F, -4.0F, 8.0F, 2.0F, 8.0F, new CubeDeformation(0.0F))
-				.texOffs(0, 22).addBox(-6.5F, -9.0F, -6.5F, 13.0F, 2.0F, 13.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 24.0F, 0.0F));
+				.texOffs(0, 22).addBox(-6.5F, -9.0F, -6.5F, 13.0F, 2.0F, 13.0F, new CubeDeformation(0.0F)), BODY_POSE);
 
-		PartDefinition tentacleRightFront = body.addOrReplaceChild("tentacleRightFront", CubeListBuilder.create().texOffs(24, 37).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(-3.0F, -7.0F, -4.0F));
+		PartDefinition tentacleRightFront = body.addOrReplaceChild("tentacleRightFront", CubeListBuilder.create().texOffs(24, 37).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), TENTACLE_RIGHT_FRONT_POSE);
 
-		PartDefinition tentacleRightMiddle = body.addOrReplaceChild("tentacleRightMiddle", CubeListBuilder.create().texOffs(16, 37).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(-4.0F, -7.0F, 0.0F));
+		PartDefinition tentacleRightMiddle = body.addOrReplaceChild("tentacleRightMiddle", CubeListBuilder.create().texOffs(16, 37).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), TENTACLE_RIGHT_MIDDLE_POSE);
 
-		PartDefinition tentacleRightRear = body.addOrReplaceChild("tentacleRightRear", CubeListBuilder.create().texOffs(8, 37).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(-3.0F, -7.0F, 4.0F));
+		PartDefinition tentacleRightRear = body.addOrReplaceChild("tentacleRightRear", CubeListBuilder.create().texOffs(8, 37).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), TENTACLE_RIGHT_REAR_POSE);
 
-		PartDefinition tentacleLeftFront = body.addOrReplaceChild("tentacleLeftFront", CubeListBuilder.create().texOffs(0, 37).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(3.0F, -7.0F, -4.0F));
+		PartDefinition tentacleLeftFront = body.addOrReplaceChild("tentacleLeftFront", CubeListBuilder.create().texOffs(0, 37).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), TENTACLE_LEFT_FRONT_POSE);
 
-		PartDefinition tentacleLeftMiddle = body.addOrReplaceChild("tentacleLeftMiddle", CubeListBuilder.create().texOffs(0, 22).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(4.0F, -7.0F, 0.0F));
+		PartDefinition tentacleLeftMiddle = body.addOrReplaceChild("tentacleLeftMiddle", CubeListBuilder.create().texOffs(0, 22).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), TENTACLE_LEFT_MIDDLE_POSE);
 
-		PartDefinition tentacleLeftRear = body.addOrReplaceChild("tentacleLeftRear", CubeListBuilder.create().texOffs(0, 0).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(3.0F, -7.0F, 4.0F));
+		PartDefinition tentacleLeftRear = body.addOrReplaceChild("tentacleLeftRear", CubeListBuilder.create().texOffs(0, 0).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), TENTACLE_LEFT_REAR_POSE);
 
 		PartDefinition antennaRight = body.addOrReplaceChild("antennaRight", CubeListBuilder.create().texOffs(68, -10).mirror().addBox(0.0F, -10.0F, -9.5F, 0.0F, 10.0F, 10.0F, new CubeDeformation(0.0F)).mirror(false)
-				.texOffs(88, 0).addBox(-1.0F, -7.0F, -10.5F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-2.0F, -20.0F, -3.5F, 0.0F, 0.5236F, 0.0F));
+				.texOffs(88, 0).addBox(-1.0F, -7.0F, -10.5F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)), ANTENNA_RIGHT_POSE);
 
 		PartDefinition antennaLeft = body.addOrReplaceChild("antennaLeft", CubeListBuilder.create().texOffs(68, -10).mirror().addBox(0.0F, -10.0F, -9.5F, 0.0F, 10.0F, 10.0F, new CubeDeformation(0.0F)).mirror(false)
-				.texOffs(88, 0).addBox(-1.0F, -7.0F, -10.5F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(2.0F, -20.0F, -3.5F, 0.0F, -0.5236F, 0.0F));
+				.texOffs(88, 0).addBox(-1.0F, -7.0F, -10.5F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)), ANTENNA_LEFT_POSE);
 
 		return meshdefinition;
+	}
+
+	/**
+	 * Creates a mesh with the same parts and poses as the loginar, but with different cubes. Used for armor.
+	 */
+	static MeshDefinition createMeshDefinition(CubeListBuilder bodyCubes, CubeListBuilder tentacleCubes) {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition body = mesh.getRoot().addOrReplaceChild("body", bodyCubes, BODY_POSE);
+		body.addOrReplaceChild("tentacleRightFront", tentacleCubes, TENTACLE_RIGHT_FRONT_POSE);
+		body.addOrReplaceChild("tentacleRightMiddle", tentacleCubes, TENTACLE_RIGHT_MIDDLE_POSE);
+		body.addOrReplaceChild("tentacleRightRear", tentacleCubes, TENTACLE_RIGHT_REAR_POSE);
+		body.addOrReplaceChild("tentacleLeftFront", tentacleCubes, TENTACLE_LEFT_FRONT_POSE);
+		body.addOrReplaceChild("tentacleLeftMiddle", tentacleCubes, TENTACLE_LEFT_MIDDLE_POSE);
+		body.addOrReplaceChild("tentacleLeftRear", tentacleCubes, TENTACLE_LEFT_REAR_POSE);
+		body.addOrReplaceChild("antennaRight", CubeListBuilder.create(), ANTENNA_RIGHT_POSE);
+		body.addOrReplaceChild("antennaLeft", CubeListBuilder.create(), ANTENNA_LEFT_POSE);
+		return mesh;
 	}
 
 	public static LayerDefinition createLayerDefinition() {

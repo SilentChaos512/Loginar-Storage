@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "#c:gems/diamond",
+    "l": "#c:leathers"
+  },
+  "pattern": [
+    "###",
+    "#l#",
+    "l l"
+  ],
+  "result": {
+    "id": "loginar:diamond_loginar_armor"
+  }
+}

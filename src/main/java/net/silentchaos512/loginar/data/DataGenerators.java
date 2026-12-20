@@ -6,6 +6,7 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.silentchaos512.loginar.data.client.*;
 import net.silentchaos512.loginar.data.tag.ModBlockTagsProvider;
+import net.silentchaos512.loginar.data.tag.ModEnchantmentTagsProvider;
 import net.silentchaos512.loginar.data.tag.ModItemTagsProvider;
 
 @EventBusSubscriber
@@ -16,6 +17,7 @@ public final class DataGenerators {
     public static void gatherData(GatherDataEvent.Client event) {
         event.addProvider(output -> new ModBlockTagsProvider(output, event.registries()));
         event.addProvider(output -> new ModItemTagsProvider(output, event.registries()));
+        event.addProvider(output -> new ModEnchantmentTagsProvider(output, event.registries()));
 
         event.addProvider(ModLanguageProvider::new);
         event.addProvider(ModModelProvider::new);
@@ -30,6 +32,7 @@ public final class DataGenerators {
         event.recipe(ModRecipeProvider::new);
         event.lootTable(ModLootTableProvider.BLOCKS, ModLootTableProvider.CHESTS, ModLootTableProvider.ENTITIES);
         event.advancement(ModAdvancementProvider::new);
+        ModEnchantmentGenerator.gather(event);
         ModWorldGenGenerator.gather(event);
     }
 }

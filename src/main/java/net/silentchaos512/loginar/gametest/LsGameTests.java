@@ -1,0 +1,283 @@
+package net.silentchaos512.loginar.gametest;
+
+import net.minecraft.advancements.triggers.CriteriaTriggers;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.commands.FillBiomeCommand;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.silentchaos512.loginar.LoginarMod;
+import net.silentchaos512.loginar.entity.FriendlyLoginar;
+import net.silentchaos512.loginar.item.LoginarArmorMaterial;
+import net.silentchaos512.loginar.setup.LsEnchantments;
+import net.silentchaos512.loginar.setup.LsEntityTypes;
+import net.silentchaos512.loginar.setup.LsItems;
+
+import java.util.function.Consumer;
+
+/**
+ * Game tests for loginar armor. Run with the gameTestServer task.
+ */
+public final class LsGameTests {
+    private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, LoginarMod.MOD_ID);
+
+    /**
+     * An empty structure as large as the pool (8x6x4). The game only keeps the chunks inside the structure loaded, so
+     * entities outside of it may not tick.
+     */
+    private static final Identifier STRUCTURE = LoginarMod.getId("game_test/pool");
+
+    /** Length of the pool along the X axis. The pool is at X = 1 to POOL_LENGTH, with solid ground at both ends. */
+    private static final int POOL_LENGTH = 6;
+
+    static {
+        FUNCTIONS.register("loginar_armor_equipping", () -> LsGameTests::armorEquipping);
+        FUNCTIONS.register("loginar_armor_dyeing", () -> LsGameTests::armorDyeing);
+        FUNCTIONS.register("loginar_armor_rain_protection", () -> LsGameTests::rainProtection);
+        FUNCTIONS.register("loginar_hurt_by_water", () -> LsGameTests::hurtByWater);
+        FUNCTIONS.register("loginar_stands_on_water", () -> LsGameTests::standsOnWater);
+        FUNCTIONS.register("loginar_rises_to_surface", () -> LsGameTests::risesToSurface);
+        FUNCTIONS.register("loginar_walks_across_water", () -> LsGameTests::walksAcrossWater);
+        FUNCTIONS.register("friendly_loginar_stands_on_lava", () -> helper -> standsOnLava(helper, LsEntityTypes.FRIENDLY_LOGINAR.get()));
+        FUNCTIONS.register("wild_loginar_stands_on_lava", () -> helper -> standsOnLava(helper, LsEntityTypes.LOGINAR.get()));
+        FUNCTIONS.register("loginar_armor_advancement", () -> LsGameTests::armorAdvancement);
+    }
+
+    private LsGameTests() {}
+
+    public static void register(IEventBus modEventBus) {
+        FUNCTIONS.register(modEventBus);
+        modEventBus.addListener(LsGameTests::registerTests);
+    }
+
+    private static void registerTests(RegisterGameTestsEvent event) {
+        var environment = event.registerEnvironment(LoginarMod.getId("default"));
+        var data = new TestData<>(
+                environment, Level.OVERWORLD, STRUCTURE, 200, 1, true, Rotation.NONE, false, 1, 1, true, 12
+        );
+        for (DeferredHolder<Consumer<GameTestHelper>, ? extends Consumer<GameTestHelper>> function : FUNCTIONS.getEntries()) {
+            ResourceKey<Consumer<GameTestHelper>> key = ResourceKey.create(Registries.TEST_FUNCTION, function.getId());
+            event.registerTest(function.getId(), d -> new FunctionGameTestInstance(key, d), data);
+        }
+    }
+
+    private static void armorEquipping(GameTestHelper helper) {
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player stranger = helper.makeMockPlayer(GameType.SURVIVAL);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+
+        ItemStack armor = bodyArmor(LoginarArmorMaterial.IRON);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, armor);
+        loginar.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(loginar.getBodyArmorItem().isEmpty(), "Only the owner should be able to equip armor");
+
+        owner.setItemInHand(InteractionHand.MAIN_HAND, armor);
+        loginar.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(loginar.getBodyArmorItem().is(LsItems.LOGINAR_BODY_ARMOR.get(LoginarArmorMaterial.IRON)), "Body armor was not equipped");
+        helper.assertTrue(owner.getMainHandItem().isEmpty(), "Body armor was not consumed");
+
+        owner.setItemInHand(InteractionHand.MAIN_HAND, boots(LoginarArmorMaterial.DIAMOND));
+        loginar.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(loginar.getItemBySlot(EquipmentSlot.FEET).is(LsItems.LOGINAR_BOOTS.get(LoginarArmorMaterial.DIAMOND)), "Boots were not equipped");
+
+        // Attribute modifiers are applied on the next tick
+        helper.runAtTickTime(5, () -> {
+            helper.assertTrue(loginar.getArmorValue() == 5 + 3, "Wrong armor value: " + loginar.getArmorValue());
+            float health = loginar.getHealth();
+            loginar.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1f);
+            loginar.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(loginar), 10f);
+            helper.assertTrue(health - loginar.getHealth() < 10f, "Armor did not reduce damage");
+            helper.assertTrue(loginar.getBodyArmorItem().isDamaged(), "Body armor did not lose durability");
+            helper.assertTrue(loginar.getItemBySlot(EquipmentSlot.FEET).isDamaged(), "Boots did not lose durability");
+            helper.succeed();
+        });
+    }
+
+    private static void armorDyeing(GameTestHelper helper) {
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+        loginar.setItemSlot(EquipmentSlot.BODY, bodyArmor(LoginarArmorMaterial.GOLD));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DYE.pick(DyeColor.LIME), 2));
+
+        loginar.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(loginar.getBodyArmorItem().has(DataComponents.DYED_COLOR), "Armor was not dyed");
+        helper.assertTrue(owner.getMainHandItem().getCount() == 1, "Dye was not consumed");
+
+        loginar.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(owner.getMainHandItem().getCount() == 1, "Dye should not be wasted on armor which already has that color");
+        helper.succeed();
+    }
+
+    private static void rainProtection(GameTestHelper helper) {
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        // Wait for sky light to be updated
+        helper.runAtTickTime(40, () -> {
+            ServerLevel level = helper.getLevel();
+            float oldRain = level.getRainLevel(1f);
+            try {
+                // The biome of the test world is random, and may not have rain
+                FillBiomeCommand.fill(level, loginar.blockPosition(), loginar.blockPosition(), level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS));
+                // Only rains for the duration of this check, so other tests are not affected
+                level.setRainLevel(1f);
+                BlockPos pos = loginar.blockPosition();
+                helper.assertTrue(level.isRainingAt(pos), "It should be raining, biome is " + level.getBiome(pos).getRegisteredName() + ", can see sky: " + level.canSeeSky(pos));
+                helper.assertTrue(loginar.isInWaterOrRain(), "Loginar without armor should be hurt by rain");
+                loginar.setItemSlot(EquipmentSlot.FEET, waterWalkingBoots(helper));
+                helper.assertTrue(loginar.isInWaterOrRain(), "Boots should not protect from rain");
+                loginar.setItemSlot(EquipmentSlot.BODY, bodyArmor(LoginarArmorMaterial.COPPER));
+                helper.assertTrue(!loginar.isInWaterOrRain(), "Body armor should protect from rain");
+            } finally {
+                level.setRainLevel(oldRain);
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void hurtByWater(GameTestHelper helper) {
+        buildPool(helper);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(3.5, 3.5, 1.5));
+        loginar.setItemSlot(EquipmentSlot.BODY, bodyArmor(LoginarArmorMaterial.NETHERITE));
+        loginar.setItemSlot(EquipmentSlot.FEET, boots(LoginarArmorMaterial.NETHERITE));
+        helper.succeedWhen(() -> helper.assertTrue(loginar.getHealth() < loginar.getMaxHealth(), "Body armor and plain boots should not protect a loginar in water. Position: " + helper.relativeVec(loginar.position()) + ", in water: " + loginar.isInWater() + ", health: " + loginar.getHealth()));
+    }
+
+    private static void standsOnWater(GameTestHelper helper) {
+        buildPool(helper);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(3.5, 4, 1.5));
+        loginar.setItemSlot(EquipmentSlot.FEET, waterWalkingBoots(helper));
+        helper.runAtTickTime(60, () -> {
+            assertOnSurface(helper, loginar);
+            helper.assertTrue(loginar.getHealth() == loginar.getMaxHealth(), "Loginar standing on water was hurt");
+            helper.succeed();
+        });
+    }
+
+    private static void risesToSurface(GameTestHelper helper) {
+        buildPool(helper);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(3.5, 1, 1.5));
+        loginar.setItemSlot(EquipmentSlot.FEET, waterWalkingBoots(helper));
+        helper.runAtTickTime(60, () -> {
+            assertOnSurface(helper, loginar);
+            helper.succeed();
+        });
+    }
+
+    private static void walksAcrossWater(GameTestHelper helper) {
+        buildPool(helper);
+        FriendlyLoginar loginar = helper.spawn(LsEntityTypes.FRIENDLY_LOGINAR.get(), new Vec3(0.5, 3, 1.5));
+        // Only follow the path set by this test
+        loginar.goalSelector.removeAllGoals(goal -> true);
+        loginar.targetSelector.removeAllGoals(goal -> true);
+        loginar.setItemSlot(EquipmentSlot.FEET, waterWalkingBoots(helper));
+        Vec3 target = helper.absoluteVec(new Vec3(POOL_LENGTH + 1.5, 3, 1.5));
+        helper.runAtTickTime(10, () -> helper.assertTrue(loginar.getNavigation().moveTo(target.x, target.y, target.z, 1.0), "No path across the water"));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(loginar.position().distanceTo(target) < 1.0, "Loginar did not cross the water");
+            helper.assertTrue(loginar.getHealth() == loginar.getMaxHealth(), "Loginar was hurt while crossing the water");
+        });
+    }
+
+    private static void standsOnLava(GameTestHelper helper, EntityType<? extends Mob> type) {
+        buildPool(helper, Blocks.LAVA);
+        Mob loginar = helper.spawnWithNoFreeWill(type, new Vec3(3.5, 4, 1.5));
+        helper.runAtTickTime(60, () -> {
+            double height = helper.relativeVec(loginar.position()).y;
+            helper.assertTrue(loginar.onGround() && !loginar.isInLava() && height > 2.9 && height < 3.0, "Loginar is not standing on the lava, height is " + height);
+            helper.assertTrue(loginar.getHealth() == loginar.getMaxHealth(), "Loginar standing on lava was hurt");
+            helper.succeed();
+        });
+    }
+
+    private static void armorAdvancement(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+        var advancement = helper.getLevel().getServer().getAdvancements().get(LoginarMod.getId("armored_loginar"));
+        helper.assertTrue(advancement != null, "Advancement is missing");
+        var progress = owner.getAdvancements().getOrStartProgress(advancement);
+
+        useOn(owner, loginar, bodyArmor(LoginarArmorMaterial.IRON));
+        helper.assertTrue(!progress.isDone(), "Advancement was granted for body armor alone");
+        useOn(owner, loginar, boots(LoginarArmorMaterial.GOLD));
+        helper.assertTrue(progress.isDone(), "Advancement was not granted for body armor and boots");
+        owner.discard();
+        helper.succeed();
+    }
+
+    /** Same as what the server does when a player right-clicks an entity. */
+    private static void useOn(ServerPlayer player, FriendlyLoginar loginar, ItemStack stack) {
+        ItemStack usedStack = stack.copy();
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        if (player.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO) instanceof InteractionResult.Success) {
+            CriteriaTriggers.PLAYER_INTERACTED_WITH_ENTITY.trigger(player, usedStack, loginar);
+        }
+    }
+
+    private static void assertOnSurface(GameTestHelper helper, FriendlyLoginar loginar) {
+        double height = helper.relativeVec(loginar.position()).y;
+        helper.assertTrue(loginar.onGround() && !loginar.isInWater() && height > 2.9 && height < 3.0, "Loginar is not standing on the water, height is " + height);
+    }
+
+    /** Builds a walled, two block deep pool, with the surface at Y = 2. */
+    private static void buildPool(GameTestHelper helper) {
+        buildPool(helper, Blocks.WATER);
+    }
+
+    private static void buildPool(GameTestHelper helper, Block fluid) {
+        for (int x = 0; x <= POOL_LENGTH + 1; x++) {
+            for (int z = 0; z <= 3; z++) {
+                boolean inside = x > 0 && x <= POOL_LENGTH && z > 0 && z < 3;
+                Block block = inside ? fluid : Blocks.STONE;
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                helper.setBlock(new BlockPos(x, 1, z), block);
+                helper.setBlock(new BlockPos(x, 2, z), block);
+            }
+        }
+    }
+
+    private static FriendlyLoginar spawnLoginar(GameTestHelper helper, Vec3 pos) {
+        return helper.spawnWithNoFreeWill(LsEntityTypes.FRIENDLY_LOGINAR.get(), pos);
+    }
+
+    private static ItemStack bodyArmor(LoginarArmorMaterial material) {
+        return new ItemStack(LsItems.LOGINAR_BODY_ARMOR.get(material).get());
+    }
+
+    private static ItemStack boots(LoginarArmorMaterial material) {
+        return new ItemStack(LsItems.LOGINAR_BOOTS.get(material).get());
+    }
+
+    private static ItemStack waterWalkingBoots(GameTestHelper helper) {
+        ItemStack stack = boots(LoginarArmorMaterial.IRON);
+        stack.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(LsEnchantments.WATER_WALKING), 1);
+        return stack;
+    }
+}

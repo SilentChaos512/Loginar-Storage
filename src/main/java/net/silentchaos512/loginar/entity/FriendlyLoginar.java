@@ -1,11 +1,14 @@
 package net.silentchaos512.loginar.entity;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
@@ -27,25 +30,34 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFloatInWaterGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFollowOwnerGoal;
+import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsSounds;
 import net.silentchaos512.loginar.setup.LsTags;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 public class FriendlyLoginar extends TamableAnimal implements Loginar {
     private static final EntityDataAccessor<Byte> DATA_ANTENNA_STATE = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BYTE);
+
+    /** How unwilling loginars are to enter water, unless they can walk on it. */
+    public static final float WATER_PATHFINDING_MALUS = -1.0F;
 
     private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
 
     public FriendlyLoginar(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
-        this.setPathfindingMalus(PathType.WATER, -1.0F);
+        this.setPathfindingMalus(PathType.WATER, WATER_PATHFINDING_MALUS);
         this.setPathfindingMalus(PathType.LAVA, 8.0F);
         this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0F);
         this.setPathfindingMalus(PathType.FIRE, 0.0F);
@@ -96,6 +108,10 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         if (this.level().isClientSide()) {
             antennaLight.tick(getAntennaState());
         }
+        if (this.isInWater() && this.canWalkOnWater()) {
+            // Rise to the surface
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.5).add(0.0, 0.1, 0.0));
+        }
     }
 
     public static AttributeSupplier createAttributes() {
@@ -129,15 +145,45 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
 
     @Override
     public boolean canStandOnFluid(FluidState fluid) {
-        // TODO: Add water walking enchantment for loginar boots
-        return fluid.is(FluidTags.LAVA);
+        return fluid.is(FluidTags.LAVA) || fluid.is(FluidTags.WATER) && this.canWalkOnWater();
+    }
+
+    @Override
+    public VoxelShape getLiquidCollisionShape() {
+        return FLUID_SURFACE_SHAPE;
+    }
+
+    private boolean canWalkOnWater() {
+        return EnchantmentHelper.has(this.getItemBySlot(EquipmentSlot.FEET), LsEnchantments.WALK_ON_WATER_EFFECT.get());
+    }
+
+    @Override
+    public float getPathfindingMalus(PathType pathType) {
+        if ((pathType == PathType.WATER || pathType == PathType.WATER_BORDER) && this.canWalkOnWater()) {
+            return 0f;
+        }
+        return super.getPathfindingMalus(pathType);
     }
 
     @Override
     public boolean isSensitiveToWater() {
-        // TODO: May need to manually handle this by overriding aiStep
-        //  Loginars with body armor are protected from rain, but not from being submersed in water
         return true;
+    }
+
+    /**
+     * Determines whether the loginar is being hurt by water. Body armor keeps rain off, but does not help in water. Boots
+     * that allow walking on water keep the loginar safe unless it is fully submerged.
+     */
+    @Override
+    public boolean isInWaterOrRain() {
+        boolean touchingWater = this.canWalkOnWater() ? this.isEyeInFluid(FluidTags.WATER) : this.isInWater();
+        return touchingWater || !this.isWearingBodyArmor() && this.isInRain();
+    }
+
+    // Same as the private method in Entity
+    private boolean isInRain() {
+        BlockPos pos = this.blockPosition();
+        return this.level().isRainingAt(pos) || this.level().isRainingAt(BlockPos.containing(pos.getX(), this.getBoundingBox().maxY, pos.getZ()));
     }
 
     @Override
@@ -177,26 +223,40 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     }
 
     @Override
-    protected void actuallyHurt(ServerLevel level, DamageSource damageSource, float amount) {
-        if (!this.canArmorAbsorb(damageSource)) {
-            super.actuallyHurt(level, damageSource, amount);
-        } else {
-            // TODO: Damage armor instead, or reduce damage with armor?
-            super.actuallyHurt(level, damageSource, amount); // TODO: Remove this
-        }
-    }
-
-    private boolean canArmorAbsorb(DamageSource pDamageSource) {
-        return this.hasArmor() && !pDamageSource.is(LsTags.DamageTypes.BYPASSES_LOGINAR_ARMOR);
-    }
-
-    private boolean hasArmor() {
-        return false; // TODO
+    protected void hurtArmor(DamageSource pDamageSource, float pDamageAmount) {
+        this.doHurtEquipment(pDamageSource, pDamageAmount, EquipmentSlot.BODY, EquipmentSlot.FEET);
     }
 
     @Override
-    protected void hurtArmor(DamageSource pDamageSource, float pDamageAmount) {
-        this.doHurtEquipment(pDamageSource, pDamageAmount, EquipmentSlot.BODY, EquipmentSlot.FEET);
+    protected boolean canShearEquipment(Player player) {
+        return this.isOwnedBy(player) && super.canShearEquipment(player);
+    }
+
+    private boolean tryEquipArmor(Player player, ItemStack stack) {
+        EquipmentSlot slot = this.getEquipmentSlotForItem(stack);
+        if (!stack.is(LsTags.Items.LOGINAR_ARMOR) || this.isBaby() || !this.isEquippableInSlot(stack, slot) || !this.getItemBySlot(slot).isEmpty()) {
+            return false;
+        }
+        this.setItemSlotAndDropWhenKilled(slot, stack.copyWithCount(1));
+        stack.consume(1, player);
+        return true;
+    }
+
+    private boolean tryDyeArmor(Player player, ItemStack stack) {
+        DyeColor dye = stack.get(DataComponents.DYE);
+        ItemStack armor = this.getBodyArmorItem();
+        if (dye == null || !armor.is(LsTags.Items.LOGINAR_ARMOR_BODY)) {
+            return false;
+        }
+        DyedItemColor oldColor = armor.get(DataComponents.DYED_COLOR);
+        DyedItemColor newColor = DyedItemColor.applyDyes(oldColor, List.of(dye));
+        if (newColor.equals(oldColor)) {
+            return false;
+        }
+        armor.set(DataComponents.DYED_COLOR, newColor);
+        this.level().playSound(null, this, SoundEvents.DYE_USE, SoundSource.PLAYERS, 1f, 1f);
+        stack.consume(1, player);
+        return true;
     }
 
     @Override
@@ -210,12 +270,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
                     this.gameEvent(GameEvent.EAT);
                     return InteractionResult.SUCCESS;
                 } else {
-                    if (heldItem.has(DataComponents.DYE)) {
-                        DyeColor dyeColor = heldItem.get(DataComponents.DYE);
-                        return InteractionResult.SUCCESS;
-                    }
-                    if (heldItem.is(LsTags.Items.LOGINAR_ARMOR)) {
-                        // TODO: Equip armor
+                    if (this.isOwnedBy(player) && (this.tryDyeArmor(player, heldItem) || this.tryEquipArmor(player, heldItem))) {
                         return InteractionResult.SUCCESS;
                     } else {
                         InteractionResult result = super.mobInteract(player, hand);

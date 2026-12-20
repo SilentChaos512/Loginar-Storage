@@ -8,6 +8,15 @@
         "class": "net/silentchaos512/loginar/client/setup/LsEquipmentLayers",
         "field": "LOGINAR_BODY_LAYER"
       }
+    },
+    {
+      "enum": "net/minecraft/client/resources/model/EquipmentClientInfo$LayerType",
+      "name": "LOGINAR_BOOTS",
+      "constructor": "(Ljava/lang/String;)V",
+      "parameters": {
+        "class": "net/silentchaos512/loginar/client/setup/LsEquipmentLayers",
+        "field": "LOGINAR_BOOTS_LAYER"
+      }
     }
   ]
 }
