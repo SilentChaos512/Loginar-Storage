@@ -3,6 +3,25 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.1-Unreleased]
+Backports of features from the 1.21.5+ versions.
+### Added
+- Loginar nests. Wild loginars will occasionally lay a nest of 1-5 loginar eggs (only one nest per chunk), making loginar eggs obtainable in survival mode.
+  - The nesting loginar stays near its nest and furiously defends it, chasing down players who get too close
+  - Right-click a nest to harvest all the eggs, or break it to destroy them. Either one enrages nearby wild loginars for a short time.
+  - If the nesting loginar dies, the eggs will die off one at a time until the nest disappears
+- Loginar antenna lights change color based on what the loginar is doing
+- Fire flowers, which generate occasionally on the surface. They can be used to craft tiny crystals, but tiny crystals can be obtained other ways as well.
+- Crystal crafting items. They come in six sizes, which match up with loginar urn sizes.
+  - Tiny crystal can be crafted from fire flowers or small crystals
+  - Small crystals can be crafted from loginar antennae, tiny crystals, or "cloned" like others
+  - All other crystals have a recipe using the previous crystal (similar to the old urn upgrade recipes), plus a "clone" recipe which is significantly cheaper.
+  - The idea behind this change is that getting your first crystal/urn of a given size is difficult, while getting more of the same is easier.
+### Changed
+- Loginar urns and other container items (lunchbox, gem bag, etc.) now require crystals in place of loginar antennae
+- Loginar urns are now upgraded by crafting them with a crystal, rather than the previous, complex recipes.
+- Lunch box now selects the best food (avoids overfilling hunger bar) and displays the next food to be eaten when held
+
 ## [1.21.1-1.4.8] - 2026-04-18
 ### Changed
 - Urn coloring now uses the Mixbox algorithm, requiring Silent Lib 10.6.0+
