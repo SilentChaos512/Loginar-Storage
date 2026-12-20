@@ -43,8 +43,8 @@ public class UrnUpgradeRecipe extends UrnBaseRecipe {
             return ItemStack.EMPTY;
         }
 
-        // Copy data to new urn
-        ret.applyComponents(original.getComponents());
+        // Copy data to new urn. Only the patch, because the defaults include the old urn's name and model.
+        ret.applyComponents(original.getComponentsPatch());
 
         return ret;
     }
