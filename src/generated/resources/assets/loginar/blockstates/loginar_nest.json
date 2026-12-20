@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "eggs=1": {
+      "model": "loginar:block/loginar_nest_1"
+    },
+    "eggs=2": {
+      "model": "loginar:block/loginar_nest_2"
+    },
+    "eggs=3": {
+      "model": "loginar:block/loginar_nest_3"
+    },
+    "eggs=4": {
+      "model": "loginar:block/loginar_nest_4"
+    },
+    "eggs=5": {
+      "model": "loginar:block/loginar_nest_5"
+    }
+  }
+}

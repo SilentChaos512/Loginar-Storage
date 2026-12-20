@@ -36,6 +36,7 @@ public class ModLanguageProvider extends LanguageProvider {
         addBlock(LsBlocks.HUGE_LOGINAR_URN, "Huge Loginar Urn");
         addBlock(LsBlocks.SUPER_LOGINAR_URN, "Super Loginar Urn");
         addBlock(LsBlocks.LOGINAR_EGG, "Loginar Egg");
+        addBlock(LsBlocks.LOGINAR_NEST, "Loginar Nest");
         addBlock(LsBlocks.FIRE_FLOWER, "Fire Flower");
         addBlock(LsBlocks.POTTED_FIRE_FLOWER, "Potted Fire Flower");
 

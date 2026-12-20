@@ -17,6 +17,7 @@ public class WildLoginarFireballAttackGoal extends Goal {
     private int attackStep;
     private int attackTime;
     private int lastSeen;
+    private int ticksUntilRepath;
 
     public WildLoginarFireballAttackGoal(WildLoginar entity) {
         this.loginar = entity;
@@ -37,6 +38,40 @@ public class WildLoginarFireballAttackGoal extends Goal {
     @Override
     public void stop() {
         this.lastSeen = 0;
+        this.loginar.getNavigation().stop();
+    }
+
+    /**
+     * Enraged loginars and nest guardians pathfind toward their target instead of holding position.
+     */
+    private void chase(LivingEntity target) {
+        if (--this.ticksUntilRepath <= 0) {
+            this.ticksUntilRepath = 10;
+            this.loginar.getNavigation().moveTo(target, 1.0D);
+        }
+    }
+
+    private void returnToNest() {
+        if (--this.ticksUntilRepath <= 0) {
+            this.ticksUntilRepath = 10;
+            var home = this.loginar.getRestrictCenter();
+            this.loginar.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.0D);
+        }
+    }
+
+    /**
+     * Handles movement for the guardian/enraged behavior. Returns false if the default (hold position) behavior applies.
+     */
+    private boolean moveForGuarding(LivingEntity target) {
+        if (this.loginar.shouldChase(target)) {
+            chase(target);
+            return true;
+        }
+        if (this.loginar.shouldReturnToNest()) {
+            returnToNest();
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -67,6 +102,7 @@ public class WildLoginarFireballAttackGoal extends Goal {
                     this.loginar.doHurtTarget(targetEntity);
                 }
 
+                this.loginar.getNavigation().stop();
                 this.loginar.getMoveControl().setWantedPosition(targetEntity.getX(), targetEntity.getY(), targetEntity.getZ(), 1.0D);
             } else if (distanceSqr < this.getFollowDistance() * this.getFollowDistance() && hasLineOfSight) {
                 double d1 = targetEntity.getX() - this.loginar.getX();
@@ -108,6 +144,12 @@ public class WildLoginarFireballAttackGoal extends Goal {
                 }
 
                 this.loginar.getLookControl().setLookAt(targetEntity, 10.0F, 10.0F);
+                if (!moveForGuarding(targetEntity) && this.loginar.getNavigation().isInProgress()) {
+                    // Holding position (e.g. the intruder left the nest area)
+                    this.loginar.getNavigation().stop();
+                }
+            } else if (moveForGuarding(targetEntity)) {
+                // Moving toward the target or back to the nest
             } else if (this.lastSeen < 5) {
                 this.loginar.getMoveControl().setWantedPosition(targetEntity.getX(), targetEntity.getY(), targetEntity.getZ(), 1.0D);
             }

@@ -16,6 +16,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.block.LoginarEggBlock;
+import net.silentchaos512.loginar.block.LoginarNestBlock;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBlock;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBlockItem;
 import org.jetbrains.annotations.NotNull;
@@ -44,6 +45,19 @@ public class LsBlocks {
                             .forceSolidOn()
                             .strength(0.5F)
                             .sound(SoundType.METAL)
+                            .randomTicks()
+                            .noOcclusion()
+                            .pushReaction(PushReaction.DESTROY)
+            )
+    );
+
+    public static final DeferredBlock<LoginarNestBlock> LOGINAR_NEST = registerNoItem(
+            "loginar_nest",
+            () -> new LoginarNestBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.NETHER)
+                            .strength(0.5F)
+                            .sound(SoundType.STONE)
                             .randomTicks()
                             .noOcclusion()
                             .pushReaction(PushReaction.DESTROY)
