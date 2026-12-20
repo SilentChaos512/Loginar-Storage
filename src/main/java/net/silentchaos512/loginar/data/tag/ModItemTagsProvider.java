@@ -13,7 +13,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.Tags;
 import net.silentchaos512.lib.data.tag.LibItemTagsProvider;
-import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.setup.LsItems;
 import net.silentchaos512.loginar.setup.LsTags;
 
@@ -22,7 +21,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class ModItemTagsProvider extends LibItemTagsProvider {
     public ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, LoginarMod.MOD_ID);
+        super(output, lookupProvider);
     }
 
     @Override

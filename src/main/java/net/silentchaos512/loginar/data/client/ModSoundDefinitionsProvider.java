@@ -1,14 +1,14 @@
 package net.silentchaos512.loginar.data.client;
 
-import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.data.SoundDefinitionsProvider;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.setup.LsSounds;
 
 public class ModSoundDefinitionsProvider extends SoundDefinitionsProvider {
-    public ModSoundDefinitionsProvider(DataGenerator generator) {
-        super(generator.getPackOutput(), LoginarMod.MOD_ID);
+    public ModSoundDefinitionsProvider(PackOutput output) {
+        super(output);
     }
 
     @Override

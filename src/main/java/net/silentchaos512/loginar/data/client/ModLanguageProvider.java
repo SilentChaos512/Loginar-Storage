@@ -1,6 +1,6 @@
 package net.silentchaos512.loginar.data.client;
 
-import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.data.LanguageProvider;
@@ -11,8 +11,8 @@ import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsItems;
 
 public class ModLanguageProvider extends LanguageProvider {
-    public ModLanguageProvider(DataGenerator gen) {
-        super(gen.getPackOutput(), LoginarMod.MOD_ID, "en_us");
+    public ModLanguageProvider(PackOutput output) {
+        super(output, "en_us");
     }
 
     @Override

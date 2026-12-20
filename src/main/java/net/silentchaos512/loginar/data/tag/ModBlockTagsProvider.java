@@ -5,14 +5,13 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.BlockItemTagsProvider;
 import net.minecraft.tags.BlockTags;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.setup.LsTags;
 
 import java.util.concurrent.CompletableFuture;
 
 public class ModBlockTagsProvider extends BlockTagsProvider {
     public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, LoginarMod.MOD_ID);
+        super(output, lookupProvider);
     }
 
     @Override
