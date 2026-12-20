@@ -3,6 +3,11 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [26.3-1.7.1] - 2026-12-20
+### Fixed
+- Crash when starting a dedicated server
+- Upgraded loginar urns keeping the name and model of the old urn
+
 ## [26.3-1.7.0] - 2026-12-06
 ### Added
 - Loginar nests. Wild loginars will occasionally lay a nest of 1-5 loginar eggs (only one nest per chunk), making loginar eggs obtainable in survival mode.
