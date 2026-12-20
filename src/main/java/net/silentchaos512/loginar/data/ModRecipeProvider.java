@@ -216,6 +216,7 @@ public class ModRecipeProvider extends LibRecipeProvider {
                 .pattern("*")
                 .define('*', LsBlocks.LARGE_LOGINAR_URN)
                 .define('/', LsItems.HUGE_CRYSTAL)
+                .unlockedBy("has_item", has(LsBlocks.LARGE_LOGINAR_URN))
                 .save(this.output);
 
         upgradedUrn(LsBlocks.SUPER_LOGINAR_URN)
