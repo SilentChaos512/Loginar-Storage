@@ -3,6 +3,11 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.11-1.6.1] - 2026-12-20
+### Fixed
+- Crash when starting a dedicated server
+- Upgraded loginar urns keeping the name and model of the old urn
+
 ## [1.21.11-1.6.0] - 2026-03-22
 - Ported to NeoForge 1.21.11
 - Crafting Rework! Some recipes were changed and some new items were added to make crafting multiple loginar urns much easier.
