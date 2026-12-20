@@ -32,6 +32,7 @@ public class LoginarRenderer<T extends Mob & Loginar> extends MobRenderer<T, Log
         LoginarAntennaLight light = entity.getAntennaLight();
         state.antennaColor = light.getColor(partialTicks);
         state.antennaPulse = light.getPulse(partialTicks);
+        state.antennaPulseStyle = light.getPulseStyle();
         state.bodyArmorItem = entity.getBodyArmorItem().copy();
         state.bootsItem = entity.getItemBySlot(EquipmentSlot.FEET).copy();
     }
