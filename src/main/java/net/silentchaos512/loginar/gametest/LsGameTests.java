@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.silentchaos512.loginar.LoginarMod;
+import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.FriendlyLoginar;
 import net.silentchaos512.loginar.item.LoginarArmorMaterial;
 import net.silentchaos512.loginar.setup.LsEnchantments;
@@ -35,10 +36,10 @@ import net.silentchaos512.loginar.setup.LsItems;
  */
 @PrefixGameTestTemplate(false)
 public final class LsGameTests {
-    private static final String STRUCTURE = "game_test/pool";
+    static final String STRUCTURE = "game_test/pool";
 
     /** Positions are relative to the structure block, which is one block below the structure. */
-    private static final int BASE = 1;
+    static final int BASE = 1;
 
     /** Length of the pool along the X axis. The pool is at X = 1 to POOL_LENGTH, with solid ground at both ends. */
     private static final int POOL_LENGTH = 6;
@@ -47,6 +48,9 @@ public final class LsGameTests {
 
     public static void register(RegisterGameTestsEvent event) {
         event.register(LsGameTests.class);
+        if (SgearCompat.isLoaded()) {
+            event.register(SgearGameTests.class);
+        }
     }
 
     @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE, timeoutTicks = 200, skyAccess = true)
@@ -107,25 +111,32 @@ public final class LsGameTests {
         FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, BASE + 1, 0.5));
         // Wait for sky light to be updated
         helper.runAtTickTime(40, () -> {
-            ServerLevel level = helper.getLevel();
-            float oldRain = level.getRainLevel(1f);
-            try {
-                // The biome of the test world is random, and may not have rain
-                FillBiomeCommand.fill(level, loginar.blockPosition(), loginar.blockPosition(), level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS));
-                // Only rains for the duration of this check, so other tests are not affected
-                level.setRainLevel(1f);
-                BlockPos pos = loginar.blockPosition();
-                helper.assertTrue(level.isRainingAt(pos), "It should be raining, biome is " + level.getBiome(pos).getRegisteredName() + ", can see sky: " + level.canSeeSky(pos));
+            whileRaining(helper, loginar, () -> {
                 helper.assertTrue(loginar.isInWaterRainOrBubble(), "Loginar without armor should be hurt by rain");
                 loginar.setItemSlot(EquipmentSlot.FEET, waterWalkingBoots(helper));
                 helper.assertTrue(loginar.isInWaterRainOrBubble(), "Boots should not protect from rain");
                 loginar.setItemSlot(EquipmentSlot.BODY, bodyArmor(LoginarArmorMaterial.IRON));
                 helper.assertTrue(!loginar.isInWaterRainOrBubble(), "Body armor should protect from rain");
-            } finally {
-                level.setRainLevel(oldRain);
-            }
+            });
             helper.succeed();
         });
+    }
+
+    /** Makes it rain on the loginar while running the checks. Sky light must be up to date. */
+    static void whileRaining(GameTestHelper helper, FriendlyLoginar loginar, Runnable checks) {
+        ServerLevel level = helper.getLevel();
+        float oldRain = level.getRainLevel(1f);
+        try {
+            // The biome of the test world is random, and may not have rain
+            FillBiomeCommand.fill(level, loginar.blockPosition(), loginar.blockPosition(), level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS));
+            // Only rains for the duration of the checks, so other tests are not affected
+            level.setRainLevel(1f);
+            BlockPos pos = loginar.blockPosition();
+            helper.assertTrue(level.isRainingAt(pos), "It should be raining, biome is " + level.getBiome(pos).getRegisteredName() + ", can see sky: " + level.canSeeSky(pos));
+            checks.run();
+        } finally {
+            level.setRainLevel(oldRain);
+        }
     }
 
     @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE, timeoutTicks = 200, skyAccess = true)
@@ -223,13 +234,13 @@ public final class LsGameTests {
         }
     }
 
-    private static void assertOnSurface(GameTestHelper helper, FriendlyLoginar loginar) {
+    static void assertOnSurface(GameTestHelper helper, FriendlyLoginar loginar) {
         double height = helper.relativeVec(loginar.position()).y - BASE;
         helper.assertTrue(loginar.onGround() && height == 2.5, "Loginar is not standing on the water, height is " + height);
     }
 
     /** Builds a walled, two block deep pool, with the surface at Y = 2. */
-    private static void buildPool(GameTestHelper helper) {
+    static void buildPool(GameTestHelper helper) {
         buildPool(helper, Blocks.WATER);
     }
 
@@ -246,13 +257,13 @@ public final class LsGameTests {
     }
 
     /** The owner must be in the level, because tamed animals look up their owner there. */
-    private static ServerPlayer makeOwner(GameTestHelper helper) {
+    static ServerPlayer makeOwner(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         owner.setGameMode(GameType.SURVIVAL);
         return owner;
     }
 
-    private static FriendlyLoginar spawnLoginar(GameTestHelper helper, Vec3 pos) {
+    static FriendlyLoginar spawnLoginar(GameTestHelper helper, Vec3 pos) {
         return helper.spawnWithNoFreeWill(LsEntityTypes.FRIENDLY_LOGINAR.get(), pos);
     }
 

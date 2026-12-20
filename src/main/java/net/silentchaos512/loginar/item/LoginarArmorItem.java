@@ -1,6 +1,8 @@
 package net.silentchaos512.loginar.item;
 
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -17,7 +19,7 @@ import net.silentchaos512.loginar.LoginarMod;
  * {@link net.minecraft.world.item.Equipable}, because players and other mobs must not be able to wear it. Equipping is
  * handled by {@link net.silentchaos512.loginar.entity.FriendlyLoginar}.
  */
-public class LoginarArmorItem extends Item {
+public class LoginarArmorItem extends Item implements LoginarArmor {
     private final LoginarArmorMaterial material;
     private final ArmorItem.Type type;
     private final ResourceLocation texture;
@@ -34,11 +36,18 @@ public class LoginarArmorItem extends Item {
         return material.material();
     }
 
+    @Override
     public EquipmentSlot getSlot() {
         return type.getSlot();
     }
 
-    public ResourceLocation getTexture() {
+    @Override
+    public Holder<SoundEvent> getEquipSound(ItemStack stack) {
+        return getMaterial().equipSound();
+    }
+
+    @Override
+    public ResourceLocation getTexture(ItemStack stack) {
         return texture;
     }
 

@@ -1,0 +1,12 @@
+{
+  "gearType.loginar.loginar_armor": "Loginar Armor",
+  "gearType.loginar.loginar_boots": "Loginar Boots",
+  "item.loginar.loginar_armor": "Loginar Armor",
+  "item.loginar.loginar_armor.nameProper": "%s Loginar Armor",
+  "item.loginar.loginar_armor_plates": "Loginar Armor Plates",
+  "item.loginar.loginar_armor_plates.nameProper": "%s Loginar Armor Plates",
+  "item.loginar.loginar_boot_plates": "Loginar Boot Plates",
+  "item.loginar.loginar_boot_plates.nameProper": "%s Loginar Boot Plates",
+  "item.loginar.loginar_boots": "Loginar Boots",
+  "item.loginar.loginar_boots.nameProper": "%s Loginar Boots"
+}

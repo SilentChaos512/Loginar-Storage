@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "loginar:item/modular_loginar_boots"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "loginar:broken": 1
+      },
+      "model": "loginar:item/modular_loginar_boots_broken"
+    }
+  ]
+}

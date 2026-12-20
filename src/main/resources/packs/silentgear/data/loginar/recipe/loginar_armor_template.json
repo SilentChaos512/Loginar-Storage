@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "loginar:blueprints/loginar_armor",
+  "key": {
+    "#": {
+      "tag": "silentgear:template_boards"
+    }
+  },
+  "pattern": [
+    "###",
+    "###",
+    "# #"
+  ],
+  "result": {
+    "id": "loginar:loginar_armor_template"
+  }
+}

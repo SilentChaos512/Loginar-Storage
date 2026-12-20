@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Body armor protects the loginar from rain (but not from being in water). The cloth portion can be dyed, either by crafting or by using dye on a loginar wearing it.
   - Boots for all six tentacles
 - Water Walking enchantment for loginar boots, which lets the loginar walk across water
+- Modular loginar body armor and boots, made from any Silent Gear material. Only available if Silent Gear 4.2.4+ is installed.
+  - Like other Silent Gear items, they break instead of being destroyed. Broken armor does not protect from rain, and broken boots do not walk on water, until repaired.
 - Advancement for equipping a loginar with both body armor and boots
 ### Fixed
 - Loginars appearing partly sunken when walking on lava

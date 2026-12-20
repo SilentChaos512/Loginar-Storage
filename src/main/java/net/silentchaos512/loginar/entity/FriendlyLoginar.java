@@ -29,6 +29,7 @@ import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -40,9 +41,10 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFloatInWaterGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFollowOwnerGoal;
-import net.silentchaos512.loginar.item.LoginarArmorItem;
+import net.silentchaos512.loginar.item.LoginarArmor;
 import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsSounds;
@@ -161,7 +163,8 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     }
 
     private boolean canWalkOnWater() {
-        return EnchantmentHelper.has(this.getItemBySlot(EquipmentSlot.FEET), LsEnchantments.WALK_ON_WATER_EFFECT.get());
+        ItemStack boots = this.getItemBySlot(EquipmentSlot.FEET);
+        return EnchantmentHelper.has(boots, LsEnchantments.WALK_ON_WATER_EFFECT.get()) && !SgearCompat.isBrokenGear(boots);
     }
 
     @Override
@@ -184,7 +187,11 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     @Override
     public boolean isInWaterRainOrBubble() {
         boolean touchingWater = this.canWalkOnWater() ? this.isEyeInFluid(FluidTags.WATER) : this.isInWaterOrBubble();
-        return touchingWater || !this.isWearingBodyArmor() && this.isInRain();
+        return touchingWater || !this.isProtectedFromRain() && this.isInRain();
+    }
+
+    private boolean isProtectedFromRain() {
+        return this.isWearingBodyArmor() && !SgearCompat.isBrokenGear(this.getBodyArmorItem());
     }
 
     // Same as the private method in Entity
@@ -238,7 +245,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
             int amount = (int) Math.max(1f, pDamageAmount / 4f);
             for (EquipmentSlot slot : ARMOR_SLOTS) {
                 ItemStack stack = this.getItemBySlot(slot);
-                if (stack.getItem() instanceof LoginarArmorItem && stack.canBeHurtBy(pDamageSource)) {
+                if (stack.getItem() instanceof LoginarArmor && stack.canBeHurtBy(pDamageSource)) {
                     stack.hurtAndBreak(amount, this, slot);
                 }
             }
@@ -246,11 +253,14 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     }
 
     private boolean tryEquipArmor(Player player, ItemStack stack) {
-        if (!(stack.getItem() instanceof LoginarArmorItem armor) || this.isBaby() || !this.getItemBySlot(armor.getSlot()).isEmpty()) {
+        if (!(stack.getItem() instanceof LoginarArmor armor) || this.isBaby() || !this.getItemBySlot(armor.getSlot()).isEmpty()) {
             return false;
         }
         this.setItemSlotAndDropWhenKilled(armor.getSlot(), stack.copyWithCount(1));
-        this.playSound(armor.getMaterial().equipSound().value());
+        // Equipable items in their own slot already make a sound, see LivingEntity#onEquipItem
+        if (!(Equipable.get(stack) instanceof Equipable equipable && equipable.getEquipmentSlot() == armor.getSlot())) {
+            this.playSound(armor.getEquipSound(stack).value());
+        }
         stack.consume(1, player);
         return true;
     }
@@ -261,7 +271,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         }
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack armor = this.getItemBySlot(slot);
-            if (armor.getItem() instanceof LoginarArmorItem && (player.isCreative() || !EnchantmentHelper.has(armor, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))) {
+            if (armor.getItem() instanceof LoginarArmor && (player.isCreative() || !EnchantmentHelper.has(armor, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))) {
                 stack.hurtAndBreak(1, player, getSlotForHand(hand));
                 this.playSound(SoundEvents.ARMOR_UNEQUIP_WOLF);
                 this.setItemSlot(slot, ItemStack.EMPTY);
@@ -275,7 +285,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
 
     private boolean tryDyeArmor(Player player, ItemStack stack) {
         ItemStack armor = this.getItemBySlot(EquipmentSlot.BODY);
-        if (!(stack.getItem() instanceof DyeItem dye) || !(armor.getItem() instanceof LoginarArmorItem)) {
+        if (!(stack.getItem() instanceof DyeItem dye) || !(armor.getItem() instanceof LoginarArmor)) {
             return false;
         }
         DyedItemColor newColor = DyedItemColor.applyDyes(armor, List.of(dye)).get(DataComponents.DYED_COLOR);

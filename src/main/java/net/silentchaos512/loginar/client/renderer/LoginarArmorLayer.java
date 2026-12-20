@@ -16,7 +16,7 @@ import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.client.model.LoginarArmorModel;
 import net.silentchaos512.loginar.client.model.LoginarModel;
 import net.silentchaos512.loginar.entity.Loginar;
-import net.silentchaos512.loginar.item.LoginarArmorItem;
+import net.silentchaos512.loginar.item.LoginarArmor;
 
 public class LoginarArmorLayer<T extends LivingEntity & Loginar> extends RenderLayer<T, LoginarModel<T>> {
     // The dyeable part, which is the same for all materials
@@ -44,14 +44,14 @@ public class LoginarArmorLayer<T extends LivingEntity & Loginar> extends RenderL
 
     private void renderArmor(PoseStack poseStack, MultiBufferSource buffers, int packedLight, T entity, EquipmentSlot slot, LoginarModel<T> model) {
         ItemStack stack = entity.getItemBySlot(slot);
-        if (!(stack.getItem() instanceof LoginarArmorItem armor) || armor.getSlot() != slot) {
+        if (!(stack.getItem() instanceof LoginarArmor armor) || armor.getSlot() != slot) {
             return;
         }
         this.getParentModel().copyPropertiesTo(model);
         if (slot == EquipmentSlot.BODY) {
             renderModel(poseStack, buffers, RenderType.armorCutoutNoCull(CLOTH_TEXTURE), packedLight, model, DyedItemColor.getOrDefault(stack, DyedItemColor.LEATHER_COLOR));
         }
-        renderModel(poseStack, buffers, RenderType.armorCutoutNoCull(armor.getTexture()), packedLight, model, WHITE);
+        renderModel(poseStack, buffers, RenderType.armorCutoutNoCull(armor.getTexture(stack)), packedLight, model, armor.getTextureColor(stack));
         if (stack.hasFoil()) {
             renderModel(poseStack, buffers, RenderType.armorEntityGlint(), packedLight, model, WHITE);
         }

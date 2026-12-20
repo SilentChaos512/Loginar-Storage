@@ -4,6 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.gametest.LsGameTests;
 import net.silentchaos512.loginar.setup.*;
 import org.apache.logging.log4j.LogManager;
@@ -36,6 +37,8 @@ public final class LoginarMod {
         LsPlacementModifierTypes.REGISTER.register(modEventBus);
         LsRecipeSerializers.REGISTER.register(modEventBus);
         LsSounds.REGISTER.register(modEventBus);
+
+        SgearCompat.init(modEventBus);
 
         modEventBus.addListener(LsGameTests::register);
     }
