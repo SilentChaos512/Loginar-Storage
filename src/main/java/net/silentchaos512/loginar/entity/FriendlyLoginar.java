@@ -1,5 +1,8 @@
 package net.silentchaos512.loginar.entity;
 
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
@@ -36,6 +39,10 @@ import net.silentchaos512.loginar.setup.LsTags;
 import org.jetbrains.annotations.Nullable;
 
 public class FriendlyLoginar extends TamableAnimal implements Loginar {
+    private static final EntityDataAccessor<Byte> DATA_ANTENNA_STATE = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BYTE);
+
+    private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
+
     public FriendlyLoginar(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.setPathfindingMalus(PathType.WATER, -1.0F);
@@ -57,6 +64,38 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder entityData) {
+        super.defineSynchedData(entityData);
+        entityData.define(DATA_ANTENNA_STATE, (byte) LoginarAntennaState.FRIENDLY_IDLE.ordinal());
+    }
+
+    @Override
+    public LoginarAntennaState getAntennaState() {
+        return LoginarAntennaState.byId(this.entityData.get(DATA_ANTENNA_STATE));
+    }
+
+    @Override
+    public LoginarAntennaLight getAntennaLight() {
+        return antennaLight;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        LoginarAntennaState state = this.getTarget() != null ? LoginarAntennaState.FRIENDLY_COMBAT : LoginarAntennaState.FRIENDLY_IDLE;
+        // Only sends an update to clients when the value changes
+        this.entityData.set(DATA_ANTENNA_STATE, (byte) state.ordinal());
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide()) {
+            antennaLight.tick(getAntennaState());
+        }
     }
 
     public static AttributeSupplier createAttributes() {
