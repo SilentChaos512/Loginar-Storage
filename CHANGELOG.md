@@ -3,8 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [26.4-1.7.0] - 2026-12-10
-- Ported to NeoForge 26.4 (requires Silent Lib 14.0+)
+## [26.4-1.7.0] - 2026-12-20
+- Ported to NeoForge 26.4 (requires NeoForge 26.4.0.25-beta+ and Silent Lib 14.0+)
+### Fixed
+- Crash when starting a dedicated server
+- Upgraded loginar urns keeping the name and model of the old urn
+- Huge loginar urn recipe not being unlocked in the recipe book
 
 ## [26.3-1.7.0] - 2026-12-06
 ### Added
