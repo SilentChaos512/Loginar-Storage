@@ -6,6 +6,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.silentchaos512.loginar.LoginarMod;
+import net.silentchaos512.loginar.client.setup.LsEquipmentLayers;
 import net.silentchaos512.loginar.util.Const;
 
 import java.util.function.BiConsumer;
@@ -21,7 +22,7 @@ public class ModEquipmentAssetProvider extends EquipmentAssetProvider {
                 Const.LOGINAR_BODY_ARMOR_EQUIPMENT_ASSET,
                 EquipmentClientInfo.builder()
                         .addLayers(
-                                Const.LOGINAR_BODY_LAYER.getValue(),
+                                LsEquipmentLayers.LOGINAR_BODY_LAYER.getValue(),
                                 new EquipmentClientInfo.Layer(LoginarMod.getId("loginar_body_armor"))
                         )
                         .build()
