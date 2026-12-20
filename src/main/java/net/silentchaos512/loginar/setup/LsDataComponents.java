@@ -1,6 +1,8 @@
 package net.silentchaos512.loginar.setup;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.lib.util.Color;
@@ -34,5 +36,11 @@ public class LsDataComponents {
             builder -> builder
                     .persistent(Color.CODEC)
                     .networkSynchronized(Color.STREAM_CODEC)
+    );
+    public static final Supplier<DataComponentType<Integer>> USE_SLOT = REGISTRAR.registerComponentType(
+            "use_slot",
+            builder -> builder
+                    .persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
     );
 }

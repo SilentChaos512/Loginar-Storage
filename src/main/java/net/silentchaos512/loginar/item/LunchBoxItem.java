@@ -1,7 +1,9 @@
 package net.silentchaos512.loginar.item;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
@@ -13,6 +15,7 @@ import net.neoforged.neoforge.items.ComponentItemHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.silentchaos512.loginar.item.container.ContainerItem;
 import net.silentchaos512.loginar.item.container.ContainerItemMenu;
+import net.silentchaos512.loginar.setup.LsDataComponents;
 import net.silentchaos512.loginar.setup.LsMenuTypes;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,43 +44,75 @@ public class LunchBoxItem extends ContainerItem {
         return false;
     }
 
-    private int getFoodSlot(ItemStack stack, @Nullable LivingEntity entity) {
-        int foodLevel = entity instanceof Player ? ((Player) entity).getFoodData().getFoodLevel() : 0;
+    private int getFoodSlot(ItemStack stack) {
+        IItemHandler inventory = getInventory(stack);
+        int selected = stack.getOrDefault(LsDataComponents.USE_SLOT, -1);
+        if (selected >= 0 && selected < inventory.getSlots() && inventory.getStackInSlot(selected).getFoodProperties(null) != null) {
+            return selected;
+        }
+
+        // No valid selection yet (not held by a player since last change), fall back to first food
+        for (int i = 0; i < inventory.getSlots(); ++i) {
+            if (inventory.getStackInSlot(i).getFoodProperties(null) != null) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        if (level.isClientSide || !(entity instanceof Player player)) return;
+        // Only tick when held by a player
+        if (!isSelected && player.getOffhandItem() != stack) return;
+
+        selectBestFoodForPlayer(stack, player);
+        if (player.tickCount % 20 == 0) {
+            displaySelectedFood(stack, player);
+        }
+    }
+
+    private void displaySelectedFood(ItemStack stack, Player player) {
+        int foodSlot = stack.getOrDefault(LsDataComponents.USE_SLOT, -1);
+        if (foodSlot >= 0 && foodSlot < getInventorySize(stack)) {
+            ItemStack food = getInventory(stack).getStackInSlot(foodSlot);
+            player.displayClientMessage(Component.translatable("item.loginar.lunch_box.next_food", food.getDisplayName().getString()), true);
+        }
+    }
+
+    private void selectBestFoodForPlayer(ItemStack stack, Player player) {
+        int foodLevel = player.getFoodData().getFoodLevel();
         int neededNutrition = 20 - foodLevel;
-        int currentBestNutrition = 0;
-        int slot = -1;
+        int currentBestNutritionDifference = Integer.MAX_VALUE;
+        int currentFoodSlot = stack.getOrDefault(LsDataComponents.USE_SLOT, -1);
+        int bestFoodSlot = -1;
 
         IItemHandler inventory = getInventory(stack);
         for (int i = 0; i < inventory.getSlots(); ++i) {
             ItemStack food = inventory.getStackInSlot(i);
-            FoodProperties foodProperties = food.getFoodProperties(entity);
+            FoodProperties foodProperties = food.getFoodProperties(player);
 
             if (foodProperties != null) {
-                return i;
-
-                // FIXME: select best food (but entity is often null...)
-                /*int nutrition = foodProperties.getNutrition();
-                boolean isBetter = false;
-                if (slot < 0) {
-                    isBetter = true;
-                } else if (currentBestNutrition < neededNutrition && nutrition > currentBestNutrition) {
-                    isBetter = true;
-                }
+                int nutrition = foodProperties.nutrition();
+                int nutritionDifference = Math.abs(nutrition - neededNutrition);
+                boolean isBetter = bestFoodSlot < 0 || nutritionDifference < currentBestNutritionDifference;
 
                 if (isBetter) {
-                    slot = i;
-                    currentBestNutrition = nutrition;
-                }*/
+                    bestFoodSlot = i;
+                    currentBestNutritionDifference = nutritionDifference;
+                }
             }
         }
 
-        return slot;
+        if (currentFoodSlot != bestFoodSlot) {
+            stack.set(LsDataComponents.USE_SLOT, bestFoodSlot);
+        }
     }
 
     @Override
     public @Nullable FoodProperties getFoodProperties(ItemStack stack, @Nullable LivingEntity entity) {
         IItemHandler inventory = getInventory(stack);
-        int slot = getFoodSlot(stack, entity);
+        int slot = getFoodSlot(stack);
         if (slot < 0) {
             return super.getFoodProperties(stack, entity);
         }
@@ -112,14 +147,15 @@ public class LunchBoxItem extends ContainerItem {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         ItemStack stackFinished = super.finishUsingItem(stack, level, entity);
         stackFinished.setCount(1);
-        if (entity instanceof Player && !((Player) entity).getAbilities().instabuild) {
-            int foodSlot = getFoodSlot(stack, entity);
+        if (entity instanceof Player player && !player.getAbilities().instabuild) {
+            int foodSlot = getFoodSlot(stack);
             ComponentItemHandler inventory = getInventory(stack);
             if (foodSlot >= 0 && foodSlot < inventory.getSlots()) {
                 inventory.getStackInSlot(foodSlot).shrink(1);
                 ItemStack foodStack = inventory.getStackInSlot(foodSlot);
                 foodStack.shrink(1);
                 inventory.setStackInSlot(foodSlot, foodStack);
+                selectBestFoodForPlayer(stack, player);
             }
         }
         return stackFinished;
@@ -127,7 +163,7 @@ public class LunchBoxItem extends ContainerItem {
 
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
-        if (getFoodSlot(stack, null) > -1) {
+        if (getFoodSlot(stack) > -1) {
             return UseAnim.EAT;
         }
         return super.getUseAnimation(stack);
