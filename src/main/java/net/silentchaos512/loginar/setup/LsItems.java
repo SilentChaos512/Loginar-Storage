@@ -28,9 +28,15 @@ public class LsItems {
                     .food(LsFoods.LOGINAR_CALAMARI)
             )
     );
-    public static final DeferredItem<Item> FIRE_PEARL = register("fire_pearl", () ->
-            new Item(props())
-    );
+    public static final DeferredItem<Item> FIRE_PEARL = registerSimpleItem("fire_pearl");
+
+    // Crafting items
+    public static final DeferredItem<Item> TINY_CRYSTAL = registerSimpleItem("tiny_crystal");
+    public static final DeferredItem<Item> SMALL_CRYSTAL = registerSimpleItem("small_crystal");
+    public static final DeferredItem<Item> MEDIUM_CRYSTAL = registerSimpleItem("medium_crystal");
+    public static final DeferredItem<Item> LARGE_CRYSTAL = registerSimpleItem("large_crystal");
+    public static final DeferredItem<Item> HUGE_CRYSTAL = registerSimpleItem("huge_crystal");
+    public static final DeferredItem<Item> SUPER_CRYSTAL = registerSimpleItem("super_crystal");
 
     // Urn upgrades
     public static final DeferredItem<UpgradeItem> BACKPACK_UPGRADE = register("backpack_upgrade", () ->
@@ -80,6 +86,10 @@ public class LsItems {
         return REGISTER.register(name, item);
     }
 
+    static DeferredItem<Item> registerSimpleItem(String name) {
+        return REGISTER.register(name, () -> new Item(props()));
+    }
+
     private static Item.Properties props() {
         return new Item.Properties();
     }
@@ -93,6 +103,9 @@ public class LsItems {
             event.accept(LsBlocks.HUGE_LOGINAR_URN.get());
             event.accept(LsBlocks.SUPER_LOGINAR_URN.get());
         }
+        if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
+            event.accept(LsBlocks.FIRE_FLOWER.get());
+        }
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(LUNCH_BOX.get());
             event.accept(POTION_POUCH.get());
@@ -100,6 +113,12 @@ public class LsItems {
             event.accept(LOGINAR_CALAMARI.get());
         }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            event.accept(TINY_CRYSTAL.get());
+            event.accept(SMALL_CRYSTAL.get());
+            event.accept(MEDIUM_CRYSTAL.get());
+            event.accept(LARGE_CRYSTAL.get());
+            event.accept(HUGE_CRYSTAL.get());
+            event.accept(SUPER_CRYSTAL.get());
             event.accept(LOGINAR_ANTENNA.get());
             event.accept(FIRE_PEARL.get());
         }

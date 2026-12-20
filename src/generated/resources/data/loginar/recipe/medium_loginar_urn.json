@@ -1,27 +1,17 @@
 {
   "type": "loginar:urn_upgrade",
-  "category": "building",
+  "category": "misc",
   "key": {
-    "#": {
-      "item": "minecraft:blackstone"
-    },
     "*": {
       "item": "loginar:small_loginar_urn"
     },
     "/": {
-      "tag": "c:rods/blaze"
-    },
-    "g": {
-      "tag": "c:ingots/gold"
-    },
-    "q": {
-      "tag": "c:gems/quartz"
+      "item": "loginar:medium_crystal"
     }
   },
   "pattern": [
-    "/g/",
-    "q*q",
-    "###"
+    "/",
+    "*"
   ],
   "result": {
     "count": 1,

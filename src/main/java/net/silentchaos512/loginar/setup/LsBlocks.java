@@ -1,8 +1,12 @@
 package net.silentchaos512.loginar.setup;
 
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -41,6 +45,27 @@ public class LsBlocks {
                             .strength(0.5F)
                             .sound(SoundType.METAL)
                             .randomTicks()
+                            .noOcclusion()
+                            .pushReaction(PushReaction.DESTROY)
+            )
+    );
+
+    public static final DeferredBlock<FlowerBlock> FIRE_FLOWER = register(
+            "fire_flower",
+            () -> new FlowerBlock(MobEffects.FIRE_RESISTANCE, 12f,
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.PLANT)
+                            .sound(SoundType.GRASS)
+                            .instabreak()
+                            .noCollission()
+                            .pushReaction(PushReaction.DESTROY)
+            )
+    );
+    public static final DeferredBlock<FlowerPotBlock> POTTED_FIRE_FLOWER = registerNoItem(
+            "potted_fire_flower",
+            () -> new FlowerPotBlock(() -> (FlowerPotBlock) Blocks.FLOWER_POT, FIRE_FLOWER,
+                    BlockBehaviour.Properties.of()
+                            .instabreak()
                             .noOcclusion()
                             .pushReaction(PushReaction.DESTROY)
             )

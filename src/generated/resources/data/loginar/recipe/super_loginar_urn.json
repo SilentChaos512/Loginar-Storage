@@ -1,27 +1,17 @@
 {
   "type": "loginar:urn_upgrade",
-  "category": "building",
+  "category": "misc",
   "key": {
-    "#": {
-      "item": "minecraft:prismarine"
-    },
     "*": {
       "item": "loginar:huge_loginar_urn"
     },
-    "p": {
-      "tag": "c:gems/prismarine"
-    },
-    "s": {
-      "item": "minecraft:sculk"
-    },
-    "w": {
-      "item": "minecraft:wither_rose"
+    "/": {
+      "item": "loginar:super_crystal"
     }
   },
   "pattern": [
-    "wsw",
-    "p*p",
-    "###"
+    "/",
+    "*"
   ],
   "result": {
     "count": 1,

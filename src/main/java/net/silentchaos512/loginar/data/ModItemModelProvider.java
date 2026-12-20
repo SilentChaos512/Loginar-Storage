@@ -25,6 +25,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         registerBlocks();
 
         basicItem(LsBlocks.LOGINAR_EGG.asItem());
+        withExistingParent("fire_flower", mcLoc("item/generated")).texture("layer0", modLoc("block/fire_flower"));
 
         ModelFile itemGenerated = getExistingFile(ResourceLocation.withDefaultNamespace("item/generated"));
 
@@ -37,6 +38,13 @@ public class ModItemModelProvider extends ItemModelProvider {
         builder(LsItems.LOGINAR_CALAMARI, itemGenerated);
         builder(LsItems.FIRE_PEARL, itemGenerated);
         builder(LsItems.FIRE_FLINGER, itemGenerated);
+
+        builder(LsItems.TINY_CRYSTAL, itemGenerated);
+        builder(LsItems.SMALL_CRYSTAL, itemGenerated);
+        builder(LsItems.MEDIUM_CRYSTAL, itemGenerated);
+        builder(LsItems.LARGE_CRYSTAL, itemGenerated);
+        builder(LsItems.HUGE_CRYSTAL, itemGenerated);
+        builder(LsItems.SUPER_CRYSTAL, itemGenerated);
 
         builder(LsItems.BACKPACK_UPGRADE, itemGenerated);
         builder(LsItems.VACUUM_UPGRADE, itemGenerated);

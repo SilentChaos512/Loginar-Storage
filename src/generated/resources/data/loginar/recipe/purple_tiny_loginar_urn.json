@@ -1,6 +1,6 @@
 {
   "type": "loginar:urn_base",
-  "category": "building",
+  "category": "misc",
   "clay_color": "#FF764556",
   "group": "loginar:tiny_urns",
   "key": {
@@ -11,7 +11,7 @@
       "tag": "c:gems"
     },
     "~": {
-      "item": "loginar:loginar_antenna"
+      "item": "loginar:tiny_crystal"
     }
   },
   "pattern": [

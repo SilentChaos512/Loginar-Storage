@@ -1,6 +1,6 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "category": "equipment",
   "key": {
     "#": {
       "tag": "minecraft:logs"
@@ -9,7 +9,7 @@
       "tag": "c:rods/wooden"
     },
     "~": {
-      "item": "loginar:loginar_antenna"
+      "item": "loginar:small_crystal"
     }
   },
   "pattern": [

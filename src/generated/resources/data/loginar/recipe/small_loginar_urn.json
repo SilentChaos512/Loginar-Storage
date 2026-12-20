@@ -1,24 +1,17 @@
 {
   "type": "loginar:urn_upgrade",
-  "category": "building",
+  "category": "misc",
   "key": {
-    "#": {
-      "tag": "c:ingots/copper"
-    },
     "*": {
       "item": "loginar:tiny_loginar_urn"
     },
-    "a": {
-      "tag": "c:gems/amethyst"
-    },
-    "b": {
-      "item": "minecraft:glow_berries"
+    "/": {
+      "item": "loginar:small_crystal"
     }
   },
   "pattern": [
-    "#a#",
-    "#*#",
-    "#b#"
+    "/",
+    "*"
   ],
   "result": {
     "count": 1,

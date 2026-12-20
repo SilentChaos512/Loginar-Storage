@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "minecraft:crying_obsidian"
+    },
+    "*": {
+      "item": "loginar:medium_crystal"
+    },
+    "c": {
+      "item": "minecraft:crimson_fungus"
+    },
+    "n": {
+      "tag": "c:ingots/netherite"
+    },
+    "o": {
+      "item": "minecraft:ender_eye"
+    },
+    "w": {
+      "item": "minecraft:warped_fungus"
+    }
+  },
+  "pattern": [
+    "cnw",
+    "o*o",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "loginar:large_crystal"
+  }
+}

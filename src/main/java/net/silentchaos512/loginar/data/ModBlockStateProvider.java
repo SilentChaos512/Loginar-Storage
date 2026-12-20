@@ -24,5 +24,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleBlock(LsBlocks.LOGINAR_EGG.get(), models()
                 .getExistingFile(modLoc("block/loginar_egg"))
         );
+
+        simpleBlock(LsBlocks.FIRE_FLOWER.get(), models()
+                .cross("fire_flower", modLoc("block/fire_flower"))
+                .renderType("cutout")
+        );
+        simpleBlock(LsBlocks.POTTED_FIRE_FLOWER.get(), models()
+                .withExistingParent("potted_fire_flower", mcLoc("block/flower_pot_cross"))
+                .texture("plant", modLoc("block/fire_flower"))
+                .renderType("cutout")
+        );
     }
 }

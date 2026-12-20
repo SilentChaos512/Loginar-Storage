@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "minecraft:blackstone"
+    },
+    "*": {
+      "item": "loginar:small_crystal"
+    },
+    "/": {
+      "tag": "c:rods/blaze"
+    },
+    "g": {
+      "tag": "c:ingots/gold"
+    },
+    "q": {
+      "tag": "c:gems/quartz"
+    }
+  },
+  "pattern": [
+    "/g/",
+    "q*q",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "loginar:medium_crystal"
+  }
+}

@@ -28,6 +28,8 @@ public final class DataGenerators {
         gen.addProvider(true, new ModLootTableProvider(event));
         gen.addProvider(true, new ModRecipeProvider(event));
 
+        gen.addProvider(true, new ModWorldGenGenerator(packOutput, lookupProvider));
+
         gen.addProvider(true, new ModLanguageProvider(gen));
         gen.addProvider(true, new ModBlockStateProvider(gen, existingFileHelper));
         gen.addProvider(true, new ModItemModelProvider(gen, existingFileHelper));

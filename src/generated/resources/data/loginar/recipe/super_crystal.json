@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "minecraft:prismarine"
+    },
+    "*": {
+      "item": "loginar:huge_crystal"
+    },
+    "p": {
+      "tag": "c:gems/prismarine"
+    },
+    "s": {
+      "item": "minecraft:sculk"
+    },
+    "w": {
+      "item": "minecraft:wither_rose"
+    }
+  },
+  "pattern": [
+    "wsw",
+    "p*p",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "loginar:super_crystal"
+  }
+}

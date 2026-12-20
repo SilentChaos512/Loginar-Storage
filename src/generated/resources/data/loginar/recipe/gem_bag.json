@@ -1,6 +1,6 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "category": "equipment",
   "key": {
     "#": {
       "tag": "minecraft:wool"
@@ -12,7 +12,7 @@
       "tag": "c:gems"
     },
     "~": {
-      "item": "loginar:loginar_antenna"
+      "item": "loginar:small_crystal"
     }
   },
   "pattern": [
