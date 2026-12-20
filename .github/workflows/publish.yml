@@ -37,3 +37,8 @@ jobs:
     with:
       publish: ${{ github.event_name == 'release' || inputs.publish == true }}
       java-version: '25'
+      # Keep in step with minecraft_version_range in gradle.properties.
+      game-versions: |
+        26.1
+        26.1.1
+        26.1.2
