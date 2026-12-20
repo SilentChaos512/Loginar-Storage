@@ -1,0 +1,23 @@
+{
+  "type": "silentgear:core",
+  "crafting": {
+    "can_salvage": true,
+    "gear_type_blacklist": [],
+    "ingredient": "loginar:loginar_armor_plates"
+  },
+  "display": {
+    "name": {
+      "translate": "item.loginar.loginar_armor_plates"
+    },
+    "name_prefix": ""
+  },
+  "gear_type": "loginar:loginar_armor",
+  "part_type": "silentgear:main",
+  "properties": {
+    "armor": {
+      "operation": "MULTIPLY_BASE",
+      "value": 0.25
+    },
+    "repair_efficiency": 1.0
+  }
+}

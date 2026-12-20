@@ -119,6 +119,14 @@ repositories {
         credentials gpr_creds
     }
     maven {
+        // Silent Gear builds for newer Minecraft versions are on Modrinth, but not on GitHub Packages
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
+    maven {
         // location of the maven that hosts JEI files since January 2023
         name = "Jared's maven"
         url = "https://maven.blamejared.com/"
@@ -135,9 +143,14 @@ dependencies {
 
     implementation("net.silentchaos512:silent-lib-${minecraft_version}-neoforge:${project.silentlib_version}")
 
-    // Silent Gear
-    if (project.hasProperty("silentgear_version")) {
-        compileOnly("net.silentchaos512:silent-gear-${project.findProperty("silentgear_minecraft_version") ?: minecraft_version}-neoforge:${project.silentgear_version}")
+    // Silent Gear (optional)
+    // -Pwith_silentgear adds it to the dev runs. -Psilentgear_jar=<path> uses a local build instead of the release.
+    def silentGear = project.hasProperty("silentgear_jar")
+            ? files(project.silentgear_jar)
+            : "maven.modrinth:silent-gear:${project.silentgear_version}"
+    compileOnly(silentGear)
+    if (project.hasProperty("with_silentgear")) {
+        localRuntime(silentGear)
     }
 
     // JEI
@@ -168,7 +181,8 @@ tasks.withType(ProcessResources).configureEach {
             mod_description        : mod_description,
             issue_tracker_url      : issue_tracker_url,
             display_url            : display_url,
-            silentlib_version_range: silentlib_version_range
+            silentlib_version_range: silentlib_version_range,
+            silentgear_version_range: silentgear_version_range
     ]
     inputs.properties replaceProperties
 

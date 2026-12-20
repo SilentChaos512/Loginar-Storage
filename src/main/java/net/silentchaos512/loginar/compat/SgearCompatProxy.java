@@ -6,12 +6,17 @@ import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
 import net.silentchaos512.gear.setup.gear.PartTypes;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.util.Color;
 
 import java.util.Optional;
 
 final class SgearCompatProxy {
     private SgearCompatProxy() {}
+
+    static boolean isBrokenGear(ItemStack stack) {
+        return GearHelper.isGear(stack) && GearHelper.isBroken(stack);
+    }
 
     static Optional<Color> getMainPartColor(ItemStack stack) {
         // Check material color

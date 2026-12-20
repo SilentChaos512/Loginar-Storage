@@ -1,0 +1,34 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "silentgear:broken",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "loginar:item/modular_loginar_armor",
+      "tints": [
+        {
+          "type": "minecraft:dye",
+          "default": -6265536
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        }
+      ]
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "loginar:item/modular_loginar_armor_broken",
+      "tints": [
+        {
+          "type": "minecraft:dye",
+          "default": -6265536
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        }
+      ]
+    }
+  }
+}

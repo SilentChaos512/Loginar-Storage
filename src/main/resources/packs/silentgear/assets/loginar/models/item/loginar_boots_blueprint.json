@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "silentgear:item/blueprint",
+    "layer1": "loginar:item/blueprint_loginar_boots"
+  }
+}

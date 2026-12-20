@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Modular loginar armor for Silent Gear",
+    "min_format": 80,
+    "max_format": 999
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "silentgear:gear_crafting",
+  "category": "equipment",
+  "ingredients": [
+    "loginar:loginar_armor_plates",
+    {
+      "neoforge:ingredient_type": "silentgear:part_type",
+      "part_type": "silentgear:lining"
+    }
+  ],
+  "result": {
+    "id": "loginar:loginar_armor"
+  }
+}

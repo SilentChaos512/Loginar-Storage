@@ -1,0 +1,10 @@
+{
+  "type": "silentgear:gear_crafting",
+  "category": "equipment",
+  "ingredients": [
+    "loginar:loginar_armor_plates"
+  ],
+  "result": {
+    "id": "loginar:loginar_armor"
+  }
+}

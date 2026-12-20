@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "loginar:blueprints/loginar_boots",
+  "key": {
+    "#": "#silentgear:blueprint_paper"
+  },
+  "pattern": [
+    "# #",
+    "###"
+  ],
+  "result": {
+    "id": "loginar:loginar_boots_blueprint"
+  }
+}

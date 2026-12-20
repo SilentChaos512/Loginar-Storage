@@ -23,7 +23,7 @@ See the [Modrinth](https://modrinth.com/mod/loginar-storage) or [CurseForge](htt
 - NeoForge (current versions; older Minecraft versions were released for Forge)
 - Silent Lib (required)
 - JEI (recommended, for viewing recipes)
-- Silent Gear (optional, for gem colors)
+- Silent Gear (optional, for modular loginar armor and gem colors)
 
 ## Links and Downloads
 

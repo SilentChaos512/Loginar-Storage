@@ -1,0 +1,26 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "silentgear:broken",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "loginar:item/modular_loginar_boots",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        }
+      ]
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "loginar:item/modular_loginar_boots_broken",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        }
+      ]
+    }
+  }
+}

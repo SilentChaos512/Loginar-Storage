@@ -37,6 +37,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFloatInWaterGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFollowOwnerGoal;
 import net.silentchaos512.loginar.setup.LsEnchantments;
@@ -154,7 +155,8 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     }
 
     private boolean canWalkOnWater() {
-        return EnchantmentHelper.has(this.getItemBySlot(EquipmentSlot.FEET), LsEnchantments.WALK_ON_WATER_EFFECT.get());
+        ItemStack boots = this.getItemBySlot(EquipmentSlot.FEET);
+        return EnchantmentHelper.has(boots, LsEnchantments.WALK_ON_WATER_EFFECT.get()) && !SgearCompat.isBrokenGear(boots);
     }
 
     @Override
@@ -177,7 +179,11 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     @Override
     public boolean isInWaterOrRain() {
         boolean touchingWater = this.canWalkOnWater() ? this.isEyeInFluid(FluidTags.WATER) : this.isInWater();
-        return touchingWater || !this.isWearingBodyArmor() && this.isInRain();
+        return touchingWater || !this.isProtectedFromRain() && this.isInRain();
+    }
+
+    private boolean isProtectedFromRain() {
+        return this.isWearingBodyArmor() && !SgearCompat.isBrokenGear(this.getBodyArmorItem());
     }
 
     // Same as the private method in Entity

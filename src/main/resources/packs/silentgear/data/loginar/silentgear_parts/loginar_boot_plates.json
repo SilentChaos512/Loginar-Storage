@@ -1,0 +1,19 @@
+{
+  "type": "silentgear:core",
+  "crafting": {
+    "can_salvage": true,
+    "gear_type_blacklist": [],
+    "ingredient": "loginar:loginar_boot_plates"
+  },
+  "display": {
+    "name": {
+      "translate": "item.loginar.loginar_boot_plates"
+    },
+    "name_prefix": ""
+  },
+  "gear_type": "loginar:loginar_boots",
+  "part_type": "silentgear:main",
+  "properties": {
+    "repair_efficiency": 1.0
+  }
+}
