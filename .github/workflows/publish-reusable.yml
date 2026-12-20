@@ -2,7 +2,7 @@
 #
 # A release only runs the workflows in the commit its tag points to, so every branch that
 # should publish needs its own small publish.yml. That file passes in what differs between
-# branches (Java version, loader, dependencies) and calls this one from master:
+# branches (Java version, loader, Minecraft versions, dependencies) and calls this one from master:
 #
 #   uses: SilentChaos512/Loginar-Storage/.github/workflows/publish-reusable.yml@master
 #
@@ -49,6 +49,10 @@ on:
         description: Mod loaders to list, one per line or space-separated
         type: string
         default: neoforge
+      game-versions:
+        description: Minecraft versions to list, one per line. Defaults to minecraft_version from gradle.properties.
+        type: string
+        default: ''
       dependencies:
         description: mc-publish dependency list
         type: string
@@ -191,7 +195,7 @@ jobs:
           changelog-file: release-changelog.md
 
           loaders: ${{ inputs.loaders }}
-          game-versions: ${{ steps.props.outputs.mc_version }}
+          game-versions: ${{ inputs.game-versions || steps.props.outputs.mc_version }}
           java: ${{ inputs.java-version }}
           dependencies: ${{ inputs.dependencies }}
 
