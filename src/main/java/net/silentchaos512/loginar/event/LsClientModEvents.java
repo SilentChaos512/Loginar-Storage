@@ -10,6 +10,7 @@ import net.silentchaos512.loginar.block.urn.LoginarUrnBackpackScreen;
 import net.silentchaos512.loginar.block.urn.LoginarUrnScreen;
 import net.silentchaos512.loginar.block.urn.LoginarUrnSwapperScreen;
 import net.silentchaos512.loginar.client.KeyTracker;
+import net.silentchaos512.loginar.client.model.LoginarArmorModel;
 import net.silentchaos512.loginar.client.model.LoginarModel;
 import net.silentchaos512.loginar.client.renderer.LoginarRenderer;
 import net.silentchaos512.loginar.item.container.ContainerItemScreen;
@@ -44,6 +45,8 @@ public final class LsClientModEvents {
     @SubscribeEvent
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(LoginarModel.LAYER_LOCATION, LoginarModel::createBodyLayer);
+        event.registerLayerDefinition(LoginarArmorModel.BODY_LAYER_LOCATION, LoginarArmorModel::createBodyArmorLayer);
+        event.registerLayerDefinition(LoginarArmorModel.BOOTS_LAYER_LOCATION, LoginarArmorModel::createBootsLayer);
     }
 
     @SubscribeEvent

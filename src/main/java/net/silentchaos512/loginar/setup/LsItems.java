@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.setup;
 
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
@@ -9,6 +10,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.item.*;
 
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.function.Supplier;
 
 public class LsItems {
@@ -74,6 +78,10 @@ public class LsItems {
             new WoodRackItem(props().stacksTo(1).setNoRepair())
     );
 
+    // Loginar armor
+    public static final Map<LoginarArmorMaterial, DeferredItem<LoginarArmorItem>> LOGINAR_BODY_ARMOR = registerArmor("loginar_armor", ArmorItem.Type.BODY);
+    public static final Map<LoginarArmorMaterial, DeferredItem<LoginarArmorItem>> LOGINAR_BOOTS = registerArmor("loginar_boots", ArmorItem.Type.BOOTS);
+
     // Misc
     public static final DeferredItem<FireFlingerItem> FIRE_FLINGER = register("fire_flinger", () ->
             new FireFlingerItem(props().durability(64).stacksTo(1)));
@@ -88,6 +96,20 @@ public class LsItems {
 
     static DeferredItem<Item> registerSimpleItem(String name) {
         return REGISTER.register(name, () -> new Item(props()));
+    }
+
+    private static Map<LoginarArmorMaterial, DeferredItem<LoginarArmorItem>> registerArmor(String name, ArmorItem.Type type) {
+        Map<LoginarArmorMaterial, DeferredItem<LoginarArmorItem>> items = new EnumMap<>(LoginarArmorMaterial.class);
+        for (LoginarArmorMaterial material : LoginarArmorMaterial.values()) {
+            items.put(material, register(material.itemPrefix() + "_" + name, () -> {
+                Item.Properties properties = props();
+                if (material == LoginarArmorMaterial.NETHERITE) {
+                    properties.fireResistant();
+                }
+                return new LoginarArmorItem(material, type, properties);
+            }));
+        }
+        return Collections.unmodifiableMap(items);
     }
 
     private static Item.Properties props() {
@@ -133,6 +155,10 @@ public class LsItems {
             event.accept(SEED_BAG.get());
             event.accept(WOOD_RACK.get());
             event.accept(FIRE_FLINGER.get());
+        }
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            LOGINAR_BODY_ARMOR.values().forEach(event::accept);
+            LOGINAR_BOOTS.values().forEach(event::accept);
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(LOGINAR_SPAWN_EGG.get());

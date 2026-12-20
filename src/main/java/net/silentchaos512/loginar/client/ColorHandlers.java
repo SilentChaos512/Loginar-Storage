@@ -2,6 +2,8 @@ package net.silentchaos512.loginar.client;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.level.ItemLike;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -33,6 +35,10 @@ public final class ColorHandlers {
                     return -1;
                 },
                 LsItems.POTION_POUCH
+        );
+        event.register(
+                (stack, tintIndex) -> tintIndex == 0 ? DyedItemColor.getOrDefault(stack, DyedItemColor.LEATHER_COLOR) : -1,
+                LsItems.LOGINAR_BODY_ARMOR.values().toArray(new ItemLike[0])
         );
     }
 }

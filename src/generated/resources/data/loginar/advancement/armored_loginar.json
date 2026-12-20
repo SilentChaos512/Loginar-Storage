@@ -1,0 +1,48 @@
+{
+  "parent": "loginar:root",
+  "criteria": {
+    "equip_armor": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "loginar:friendly_loginar",
+              "equipment": {
+                "body": {
+                  "items": "#loginar:loginar_armor/body"
+                },
+                "feet": {
+                  "items": "#loginar:loginar_armor/feet"
+                }
+              }
+            }
+          }
+        ],
+        "item": {
+          "items": "#loginar:loginar_armor"
+        }
+      },
+      "trigger": "minecraft:player_interacted_with_entity"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancement.loginar.armored_loginar.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "loginar:diamond_loginar_armor"
+    },
+    "title": {
+      "translate": "advancement.loginar.armored_loginar.title"
+    }
+  },
+  "requirements": [
+    [
+      "equip_armor"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

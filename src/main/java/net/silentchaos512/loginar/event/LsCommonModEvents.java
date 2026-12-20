@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.event;
 
+import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
@@ -13,6 +14,7 @@ import net.silentchaos512.loginar.entity.FriendlyLoginar;
 import net.silentchaos512.loginar.entity.WildLoginar;
 import net.silentchaos512.loginar.setup.LsBlocks;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
+import net.silentchaos512.loginar.setup.LsItems;
 
 @EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
 public final class LsCommonModEvents {
@@ -20,9 +22,11 @@ public final class LsCommonModEvents {
 
     @SubscribeEvent
     public static void onCommonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() ->
-                ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(LsBlocks.FIRE_FLOWER.getId(), LsBlocks.POTTED_FIRE_FLOWER)
-        );
+        event.enqueueWork(() -> {
+            ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(LsBlocks.FIRE_FLOWER.getId(), LsBlocks.POTTED_FIRE_FLOWER);
+            // Allows dye to be washed off
+            LsItems.LOGINAR_BODY_ARMOR.values().forEach(item -> CauldronInteraction.WATER.map().put(item.get(), CauldronInteraction.DYED_ITEM));
+        });
     }
 
     @SubscribeEvent

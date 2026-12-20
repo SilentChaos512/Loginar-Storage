@@ -59,6 +59,12 @@ public class ModItemModelProvider extends ItemModelProvider {
         itemWithEmptyModel(LsItems.SEED_BAG, itemGenerated, "seed_bag_filled", "seed_bag", null);
         itemWithEmptyModel(LsItems.WOOD_RACK, itemGenerated, "wood_rack_filled", "wood_rack", null);
 
+        // All materials share the same dyeable cloth texture
+        LsItems.LOGINAR_BODY_ARMOR.values().forEach(item ->
+                builder(item, itemGenerated, "item/loginar_armor_cloth").texture("layer1", "item/" + item.getId().getPath())
+        );
+        LsItems.LOGINAR_BOOTS.values().forEach(item -> builder(item, itemGenerated));
+
         builder(LsItems.LOGINAR_SPAWN_EGG, itemGenerated);
         builder(LsItems.FRIENDLY_LOGINAR_SPAWN_EGG, itemGenerated);
     }

@@ -28,7 +28,10 @@ public final class DataGenerators {
         gen.addProvider(true, new ModLootTableProvider(event));
         gen.addProvider(true, new ModRecipeProvider(event));
 
-        gen.addProvider(true, new ModWorldGenGenerator(packOutput, lookupProvider));
+        ModWorldGenGenerator datapackEntries = new ModWorldGenGenerator(packOutput, lookupProvider);
+        gen.addProvider(true, datapackEntries);
+        // Needs the registries from the provider above, because enchantments are data-driven
+        gen.addProvider(true, new ModEnchantmentTagsProvider(packOutput, datapackEntries.getRegistryProvider(), existingFileHelper));
 
         gen.addProvider(true, new ModLanguageProvider(gen));
         gen.addProvider(true, new ModBlockStateProvider(gen, existingFileHelper));

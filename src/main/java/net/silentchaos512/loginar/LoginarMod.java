@@ -4,6 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.silentchaos512.loginar.gametest.LsGameTests;
 import net.silentchaos512.loginar.setup.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -27,6 +28,7 @@ public final class LoginarMod {
         LsBlockEntityTypes.REGISTER.register(modEventBus);
         LsBlocks.REGISTER.register(modEventBus);
         LsDataComponents.REGISTRAR.register(modEventBus);
+        LsEnchantments.EFFECT_COMPONENTS.register(modEventBus);
         LsEntityTypes.REGISTER.register(modEventBus);
         LsItems.REGISTER.register(modEventBus);
         modEventBus.addListener(LsItems::onBuildContentsOfCreativeTabs);
@@ -34,6 +36,8 @@ public final class LoginarMod {
         LsPlacementModifierTypes.REGISTER.register(modEventBus);
         LsRecipeSerializers.REGISTER.register(modEventBus);
         LsSounds.REGISTER.register(modEventBus);
+
+        modEventBus.addListener(LsGameTests::register);
     }
 
     public static ResourceLocation getId(String path) {

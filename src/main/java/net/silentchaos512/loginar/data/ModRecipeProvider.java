@@ -3,6 +3,8 @@ package net.silentchaos512.loginar.data;
 import net.minecraft.data.recipes.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -11,6 +13,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.silentchaos512.lib.data.recipe.ExtendedShapedRecipeBuilder;
 import net.silentchaos512.lib.data.recipe.LibRecipeProvider;
 import net.silentchaos512.lib.util.Color;
@@ -20,10 +23,13 @@ import net.silentchaos512.loginar.block.urn.UrnHelper;
 import net.silentchaos512.loginar.crafting.recipe.UrnBaseRecipe;
 import net.silentchaos512.loginar.crafting.recipe.UrnModificationRecipe;
 import net.silentchaos512.loginar.crafting.recipe.UrnUpgradeRecipe;
+import net.silentchaos512.loginar.item.LoginarArmorItem;
+import net.silentchaos512.loginar.item.LoginarArmorMaterial;
 import net.silentchaos512.loginar.setup.LsBlocks;
 import net.silentchaos512.loginar.setup.LsItems;
 import net.silentchaos512.loginar.setup.LsTags;
 
+import java.util.Map;
 import java.util.Objects;
 
 public class ModRecipeProvider extends LibRecipeProvider {
@@ -336,6 +342,45 @@ public class ModRecipeProvider extends LibRecipeProvider {
                 .requires(LsTags.Items.GEMS_FIRE_PEARL)
                 .unlockedBy("has_item", has(LsItems.FIRE_PEARL))
                 .save(consumer);
+
+        // Loginar armor
+
+        loginarArmor(consumer, LoginarArmorMaterial.IRON, Tags.Items.INGOTS_IRON);
+        loginarArmor(consumer, LoginarArmorMaterial.GOLD, Tags.Items.INGOTS_GOLD);
+        loginarArmor(consumer, LoginarArmorMaterial.DIAMOND, Tags.Items.GEMS_DIAMOND);
+        netheriteLoginarArmor(consumer, LsItems.LOGINAR_BODY_ARMOR);
+        netheriteLoginarArmor(consumer, LsItems.LOGINAR_BOOTS);
+    }
+
+    private void loginarArmor(RecipeOutput consumer, LoginarArmorMaterial material, TagKey<Item> ingredient) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, LsItems.LOGINAR_BODY_ARMOR.get(material))
+                .pattern("###")
+                .pattern("#l#")
+                .pattern("l l")
+                .define('#', ingredient)
+                .define('l', Tags.Items.LEATHERS)
+                .unlockedBy("has_item", has(ingredient))
+                .save(consumer);
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, LsItems.LOGINAR_BOOTS.get(material))
+                .pattern("# #")
+                .pattern("#l#")
+                .define('#', ingredient)
+                .define('l', Tags.Items.LEATHERS)
+                .unlockedBy("has_item", has(ingredient))
+                .save(consumer);
+    }
+
+    private void netheriteLoginarArmor(RecipeOutput consumer, Map<LoginarArmorMaterial, DeferredItem<LoginarArmorItem>> items) {
+        DeferredItem<LoginarArmorItem> result = items.get(LoginarArmorMaterial.NETHERITE);
+        SmithingTransformRecipeBuilder.smithing(
+                        Ingredient.of(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
+                        Ingredient.of(items.get(LoginarArmorMaterial.DIAMOND)),
+                        Ingredient.of(Tags.Items.INGOTS_NETHERITE),
+                        RecipeCategory.COMBAT,
+                        result.get()
+                )
+                .unlocks("has_netherite_ingot", has(Tags.Items.INGOTS_NETHERITE))
+                .save(consumer, modId(result.getId().getPath() + "_smithing"));
     }
 
     private void baseUrn(RecipeOutput consumer, ItemLike clay, int clayColor) {

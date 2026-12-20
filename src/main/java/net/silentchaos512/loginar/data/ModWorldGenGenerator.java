@@ -9,6 +9,8 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
@@ -25,6 +27,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.level.placement.LoginarChunkFilter;
 import net.silentchaos512.loginar.setup.LsBlocks;
+import net.silentchaos512.loginar.setup.LsEnchantments;
+import net.silentchaos512.loginar.setup.LsTags;
 
 import java.util.Collections;
 import java.util.List;
@@ -35,6 +39,9 @@ public class ModWorldGenGenerator extends DatapackBuiltinEntriesProvider {
     private static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
             .add(Registries.CONFIGURED_FEATURE, ctx -> {
                 ctx.register(featureKey("fire_flower"), fireFlower());
+            })
+            .add(Registries.ENCHANTMENT, ctx -> {
+                ctx.register(LsEnchantments.WATER_WALKING, waterWalking(ctx));
             })
             .add(Registries.PLACED_FEATURE, ctx -> {
                 placedFireFlower(ctx);
@@ -52,6 +59,22 @@ public class ModWorldGenGenerator extends DatapackBuiltinEntriesProvider {
 
     public ModWorldGenGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
         super(output, lookupProvider, BUILDER, Collections.singleton(LoginarMod.MOD_ID));
+    }
+
+    private static Enchantment waterWalking(BootstrapContext<Enchantment> ctx) {
+        return Enchantment.enchantment(
+                        Enchantment.definition(
+                                ctx.lookup(Registries.ITEM).getOrThrow(LsTags.Items.LOGINAR_ARMOR_FEET),
+                                5,
+                                1,
+                                Enchantment.constantCost(10),
+                                Enchantment.constantCost(40),
+                                2,
+                                EquipmentSlotGroup.FEET
+                        )
+                )
+                .withEffect(LsEnchantments.WALK_ON_WATER_EFFECT.get())
+                .build(LsEnchantments.WATER_WALKING.location());
     }
 
     private static ResourceKey<ConfiguredFeature<?, ?>> featureKey(String path) {
