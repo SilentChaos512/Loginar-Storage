@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -54,7 +55,13 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     /** How unwilling loginars are to enter water, unless they can walk on it. */
     public static final float WATER_PATHFINDING_MALUS = -1.0F;
 
+    /** How many ticks it takes to fully sit down or stand up. */
+    private static final int SIT_TRANSITION_TICKS = 5;
+
     private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
+    /** Client-side progress from standing (0) to sitting (1), for smoothing the sit animation. */
+    private float sitAmount;
+    private float sitAmountO;
 
     public FriendlyLoginar(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -95,6 +102,17 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         return antennaLight;
     }
 
+    public LoginarPersonality getPersonality() {
+        return LoginarPersonality.fromUuid(this.getUUID());
+    }
+
+    /**
+     * @return Client-side progress from standing (0) to sitting (1)
+     */
+    public float getSitAmount(float partialTicks) {
+        return Mth.lerp(partialTicks, sitAmountO, sitAmount);
+    }
+
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
@@ -116,6 +134,9 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         super.tick();
         if (this.level().isClientSide()) {
             antennaLight.tick(getAntennaState());
+            sitAmountO = sitAmount;
+            float step = 1f / SIT_TRANSITION_TICKS;
+            sitAmount = Math.clamp(sitAmount + (this.isInSittingPose() ? step : -step), 0f, 1f);
         }
         if (this.isInWater() && this.canWalkOnWater()) {
             // Rise to the surface

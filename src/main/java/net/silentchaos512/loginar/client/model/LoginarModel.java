@@ -8,6 +8,7 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.client.renderer.state.LoginarRenderState;
+import net.silentchaos512.loginar.entity.LoginarPersonality;
 
 import java.util.Set;
 
@@ -33,6 +34,13 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 	private static final PartPose TENTACLE_LEFT_REAR_POSE = PartPose.offset(3.0F, -7.0F, 4.0F);
 	private static final PartPose ANTENNA_RIGHT_POSE = PartPose.offsetAndRotation(-2.0F, -20.0F, -3.5F, 0.0F, 0.5236F, 0.0F);
 	private static final PartPose ANTENNA_LEFT_POSE = PartPose.offsetAndRotation(2.0F, -20.0F, -3.5F, 0.0F, -0.5236F, 0.0F);
+
+	private static final float TUCKED_BODY_DROP = 5.0F;
+	private static final float SPRAWLED_BODY_DROP = 4.0F;
+	private static final float TUCKED_TENTACLE_ANGLE = 1.4F;
+	private static final float SPRAWLED_TENTACLE_ANGLE = 1.25F;
+	private static final float DROWSY_NOD_PERIOD = 160F;
+	private static final float DROWSY_NOD_LENGTH = 40F;
 
 	private final ModelPart body;
 	private final ModelPart tentacleLeftFront;
@@ -113,6 +121,7 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 
 	@Override
 	public void setupAnim(S state) {
+		super.setupAnim(state);
 		this.body.xRot = Mth.cos(state.walkAnimationPos * 0.662f) * 0.25f * state.walkAnimationSpeed;
 		float pi = (float) Math.PI;
 		this.antennaLeft.yRot = -30 * pi / 180 + Mth.cos(state.ageInTicks / 4 + pi) * 0.15f;
@@ -123,9 +132,63 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 		this.tentacleLeftMiddle.xRot = getLegRotation(state, 0f);
 		this.tentacleRightFront.xRot = getLegRotation(state, 0f);
 		this.tentacleLeftFront.xRot = getLegRotation(state, pi);
+
+		if (state.sitAmount > 0f) {
+			setupSitAnim(state, state.sitAmount);
+		}
 	}
 
 	private float getLegRotation(S state, float offset) {
 		return Mth.cos(state.walkAnimationPos * 1.5f + offset) * 0.7f * state.walkAnimationSpeed;
+	}
+
+	private void setupSitAnim(S state, float sit) {
+		boolean sprawled = state.personality == LoginarPersonality.SPRAWLER;
+		// Tucked tentacles fold flatter, so the body can sit lower
+		float drop = sprawled ? SPRAWLED_BODY_DROP : TUCKED_BODY_DROP;
+		float tentacleAngle = sprawled ? SPRAWLED_TENTACLE_ANGLE : TUCKED_TENTACLE_ANGLE;
+
+		// Scale by the body so the drop matches for babies, whose parts are scaled up
+		this.body.y += drop * sit * this.body.yScale;
+		this.body.xRot *= 1f - sit;
+
+		poseSittingTentacle(this.tentacleRightFront, TENTACLE_RIGHT_FRONT_POSE, sprawled, tentacleAngle, sit, state.ageInTicks, 0f);
+		poseSittingTentacle(this.tentacleRightMiddle, TENTACLE_RIGHT_MIDDLE_POSE, sprawled, tentacleAngle, sit, state.ageInTicks, 1f);
+		poseSittingTentacle(this.tentacleRightRear, TENTACLE_RIGHT_REAR_POSE, sprawled, tentacleAngle, sit, state.ageInTicks, 2f);
+		poseSittingTentacle(this.tentacleLeftFront, TENTACLE_LEFT_FRONT_POSE, sprawled, tentacleAngle, sit, state.ageInTicks, 3f);
+		poseSittingTentacle(this.tentacleLeftMiddle, TENTACLE_LEFT_MIDDLE_POSE, sprawled, tentacleAngle, sit, state.ageInTicks, 4f);
+		poseSittingTentacle(this.tentacleLeftRear, TENTACLE_LEFT_REAR_POSE, sprawled, tentacleAngle, sit, state.ageInTicks, 5f);
+
+		if (state.personality == LoginarPersonality.DROWSY) {
+			setupDrowsyAnim(state, sit);
+		}
+	}
+
+	/**
+	 * Swings a tentacle out from (sprawled) or in under (tucked) the body, with a slow idle curl.
+	 */
+	private static void poseSittingTentacle(ModelPart tentacle, PartPose pose, boolean outward, float angle, float sit, float ageInTicks, float phase) {
+		// Face the tentacle along the line from the body's center to its root, then lift it with xRot
+		float direction = (float) Mth.atan2(pose.x(), pose.z());
+		tentacle.yRot = outward ? direction : direction + (float) Math.PI;
+		float curl = Mth.sin(ageInTicks * 0.08f + phase * 1.1f) * 0.06f;
+		tentacle.xRot = Mth.lerp(sit, tentacle.xRot, angle + curl);
+	}
+
+	/**
+	 * Drooping antennae that sway slowly, and a sleepy nod every {@link #DROWSY_NOD_PERIOD} ticks.
+	 */
+	private void setupDrowsyAnim(S state, float sit) {
+		float pi = (float) Math.PI;
+		float nodTime = state.ageInTicks % DROWSY_NOD_PERIOD - (DROWSY_NOD_PERIOD - DROWSY_NOD_LENGTH);
+		float nod = nodTime > 0f ? Mth.square(Mth.sin(pi * nodTime / DROWSY_NOD_LENGTH)) : 0f;
+
+		this.body.xRot += 0.12f * nod * sit;
+		float droop = (0.45f + 0.3f * nod) * sit;
+		this.antennaLeft.xRot += droop;
+		this.antennaRight.xRot += droop;
+		float sway = Mth.cos(state.ageInTicks / 12) * 0.06f;
+		this.antennaLeft.yRot = Mth.lerp(sit, this.antennaLeft.yRot, -30 * pi / 180 - sway);
+		this.antennaRight.yRot = Mth.lerp(sit, this.antennaRight.yRot, 30 * pi / 180 + sway);
 	}
 }
