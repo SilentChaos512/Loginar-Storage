@@ -4,6 +4,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.item.ItemStack;
 import net.silentchaos512.loginar.entity.LoginarAntennaState;
 import net.silentchaos512.loginar.entity.LoginarPersonality;
+import org.jetbrains.annotations.Nullable;
 
 public class LoginarRenderState extends LivingEntityRenderState {
     public ItemStack bodyArmorItem = ItemStack.EMPTY;
@@ -15,6 +16,7 @@ public class LoginarRenderState extends LivingEntityRenderState {
     public LoginarAntennaState.Pulse antennaPulseStyle = LoginarAntennaState.Pulse.NONE;
     /** Progress from standing (0) to sitting (1). Wild loginars never sit. */
     public float sitAmount;
-    /** Decides how the loginar sits. */
-    public LoginarPersonality personality = LoginarPersonality.TUCKED;
+    /** Decides how the loginar sits, and its subtle standing tells. Null for wild loginars, which have none. */
+    @Nullable
+    public LoginarPersonality personality;
 }

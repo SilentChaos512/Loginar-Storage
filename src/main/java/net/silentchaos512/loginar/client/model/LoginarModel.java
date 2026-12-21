@@ -39,6 +39,8 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 	private static final float SPRAWLED_BODY_DROP = 4.0F;
 	private static final float TUCKED_TENTACLE_ANGLE = 1.4F;
 	private static final float SPRAWLED_TENTACLE_ANGLE = 1.25F;
+	/** How far tucked and sprawler loginars hold their tentacles in or out while standing. */
+	private static final float TENTACLE_HINT_LEAN = 0.15F;
 	private static final float DROWSY_NOD_PERIOD = 160F;
 	private static final float DROWSY_NOD_LENGTH = 40F;
 
@@ -133,6 +135,9 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 		this.tentacleRightFront.xRot = getLegRotation(state, 0f);
 		this.tentacleLeftFront.xRot = getLegRotation(state, pi);
 
+		if (state.personality != null) {
+			setupPersonalityHints(state, 1f - state.sitAmount);
+		}
 		if (state.sitAmount > 0f) {
 			setupSitAnim(state, state.sitAmount);
 		}
@@ -140,6 +145,45 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 
 	private float getLegRotation(S state, float offset) {
 		return Mth.cos(state.walkAnimationPos * 1.5f + offset) * 0.7f * state.walkAnimationSpeed;
+	}
+
+	/**
+	 * Small standing tells that hint at how the loginar will sit once tamed. Faded out as it sits down.
+	 */
+	private void setupPersonalityHints(S state, float standing) {
+		switch (state.personality) {
+			case TUCKED -> leanTentacles(-TENTACLE_HINT_LEAN * standing);
+			case SPRAWLER -> leanTentacles(TENTACLE_HINT_LEAN * standing);
+			case DROWSY -> {
+				// Slower, lazier antenna sway, slightly drooped
+				float pi = (float) Math.PI;
+				float sway = Mth.cos(state.ageInTicks / 8) * 0.12f;
+				this.antennaLeft.yRot = Mth.lerp(standing, this.antennaLeft.yRot, -30 * pi / 180 - sway);
+				this.antennaRight.yRot = Mth.lerp(standing, this.antennaRight.yRot, 30 * pi / 180 + sway);
+				this.antennaLeft.xRot += 0.12f * standing;
+				this.antennaRight.xRot += 0.12f * standing;
+			}
+		}
+	}
+
+	/**
+	 * Tilts every tentacle away from (positive) or toward (negative) the body's center, without changing their walk
+	 * swing.
+	 */
+	private void leanTentacles(float lean) {
+		leanTentacle(this.tentacleRightFront, TENTACLE_RIGHT_FRONT_POSE, lean);
+		leanTentacle(this.tentacleRightMiddle, TENTACLE_RIGHT_MIDDLE_POSE, lean);
+		leanTentacle(this.tentacleRightRear, TENTACLE_RIGHT_REAR_POSE, lean);
+		leanTentacle(this.tentacleLeftFront, TENTACLE_LEFT_FRONT_POSE, lean);
+		leanTentacle(this.tentacleLeftMiddle, TENTACLE_LEFT_MIDDLE_POSE, lean);
+		leanTentacle(this.tentacleLeftRear, TENTACLE_LEFT_REAR_POSE, lean);
+	}
+
+	private static void leanTentacle(ModelPart tentacle, PartPose pose, float lean) {
+		float length = Mth.sqrt(pose.x() * pose.x() + pose.z() * pose.z());
+		// Positive xRot swings the tip toward +z, positive zRot toward -x
+		tentacle.xRot += lean * pose.z() / length;
+		tentacle.zRot -= lean * pose.x() / length;
 	}
 
 	private void setupSitAnim(S state, float sit) {
@@ -171,6 +215,8 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 		// Face the tentacle along the line from the body's center to its root, then lift it with xRot
 		float direction = (float) Mth.atan2(pose.x(), pose.z());
 		tentacle.yRot = outward ? direction : direction + (float) Math.PI;
+		// The sitting pose aims with yRot and xRot, so fade out any zRot left over from the standing lean
+		tentacle.zRot *= 1f - sit;
 		float curl = Mth.sin(ageInTicks * 0.08f + phase * 1.1f) * 0.06f;
 		tentacle.xRot = Mth.lerp(sit, tentacle.xRot, angle + curl);
 	}
