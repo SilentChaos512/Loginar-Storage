@@ -143,7 +143,15 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        LoginarAntennaState state = this.getTarget() != null ? LoginarAntennaState.FRIENDLY_COMBAT : LoginarAntennaState.FRIENDLY_IDLE;
+        LoginarAntennaState state;
+        if (this.getHealth() <= this.getMaxHealth() * LoginarAntennaState.LOW_HEALTH_FRACTION) {
+            // Low health takes priority, so owners can see their loginar is in trouble mid-fight
+            state = LoginarAntennaState.FRIENDLY_HURT;
+        } else if (this.getTarget() != null) {
+            state = LoginarAntennaState.FRIENDLY_COMBAT;
+        } else {
+            state = LoginarAntennaState.FRIENDLY_IDLE;
+        }
         // Only sends an update to clients when the value changes
         this.entityData.set(DATA_ANTENNA_STATE, (byte) state.ordinal());
     }

@@ -53,8 +53,6 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 	private static final float TENTACLE_HINT_LEAN = 0.08F;
 	private static final float DROWSY_NOD_PERIOD = 160F;
 	private static final float DROWSY_NOD_LENGTH = 40F;
-	/** Friendly loginars at or below this fraction of their max health limp. */
-	private static final float LOW_HEALTH_FRACTION = 0.25F;
 
 	private final ModelPart body;
 	private final ModelPart tentacleLeftFront;
@@ -164,10 +162,8 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 		switch (state.antennaState) {
 			case GUARDING -> setupGuardingAnim(state);
 			case ENRAGED -> setupEnragedAnim(state);
+			case FRIENDLY_HURT -> setupLimpAnim(state);
 			default -> {}
-		}
-		if (state.limping) {
-			setupLimpAnim(state);
 		}
 		if (state.fleeAmount > 0f) {
 			setupFleeingAnim(state.fleeAmount);
@@ -480,8 +476,6 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 		float tameReactionProgress = -1f;
 		boolean tameReactionSuccess;
 		boolean walkingOnWater;
-		/** Friendly loginars limp at low health. Newer versions show this with the antenna state instead. */
-		boolean limping;
 		float sitAmount;
 		/** Null for wild loginars, which have no personality. */
 		@Nullable LoginarPersonality personality;
@@ -505,11 +499,9 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 			if (entity instanceof FriendlyLoginar friendly) {
 				this.walkingOnWater = friendly.isWalkingOnWater();
 				this.personality = friendly.getPersonality();
-				this.limping = friendly.getHealth() <= friendly.getMaxHealth() * LOW_HEALTH_FRACTION;
 			} else {
 				this.walkingOnWater = false;
 				this.personality = null;
-				this.limping = false;
 			}
 		}
 	}

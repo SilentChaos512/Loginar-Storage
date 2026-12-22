@@ -13,6 +13,8 @@ public class LoginarAntennaLight {
     private LoginarAntennaState target = LoginarAntennaState.NORMAL;
     private int fromColor = target.getColor();
     private float fromPulse = 0f;
+    /** The pulse style to draw. Kept from the previous state while a pulse fades out. */
+    private LoginarAntennaState.Pulse pulseStyle = LoginarAntennaState.Pulse.NONE;
     private int fadeTicks = FADE_TICKS;
     private boolean initialized = false;
 
@@ -24,6 +26,7 @@ public class LoginarAntennaLight {
             // Entities that just loaded in should not fade in from the default color
             initialized = true;
             target = state;
+            pulseStyle = state.getPulse();
             fadeTicks = FADE_TICKS;
             return;
         }
@@ -33,6 +36,9 @@ public class LoginarAntennaLight {
             fromColor = getColor(0f);
             fromPulse = getPulse(0f);
             target = state;
+            if (state.getPulse() != LoginarAntennaState.Pulse.NONE) {
+                pulseStyle = state.getPulse();
+            }
             fadeTicks = 0;
         } else if (fadeTicks < FADE_TICKS) {
             ++fadeTicks;
@@ -54,6 +60,14 @@ public class LoginarAntennaLight {
      * @return How strongly the lights pulse, from 0 (steady) to 1 (fully pulsing)
      */
     public float getPulse(float partialTick) {
-        return Mth.lerp(getProgress(partialTick), fromPulse, target.pulses() ? 1f : 0f);
+        float targetPulse = target.getPulse() != LoginarAntennaState.Pulse.NONE ? 1f : 0f;
+        return Mth.lerp(getProgress(partialTick), fromPulse, targetPulse);
+    }
+
+    /**
+     * @return The speed and depth of the pulse to draw, scaled by {@link #getPulse(float)}
+     */
+    public LoginarAntennaState.Pulse getPulseStyle() {
+        return pulseStyle;
     }
 }
