@@ -10,6 +10,7 @@ import net.silentchaos512.loginar.client.model.LoginarModel;
 import net.silentchaos512.loginar.client.renderer.layers.LoginarArmorLayer;
 import net.silentchaos512.loginar.client.renderer.state.LoginarRenderState;
 import net.silentchaos512.loginar.entity.Loginar;
+import net.silentchaos512.loginar.entity.LoginarAnimationTracker;
 import net.silentchaos512.loginar.entity.LoginarAntennaLight;
 
 public class LoginarRenderer<T extends Mob & Loginar> extends MobRenderer<T, LoginarRenderState, LoginarModel<LoginarRenderState>> {
@@ -35,6 +36,17 @@ public class LoginarRenderer<T extends Mob & Loginar> extends MobRenderer<T, Log
         state.antennaPulseStyle = light.getPulseStyle();
         state.bodyArmorItem = entity.getBodyArmorItem().copy();
         state.bootsItem = entity.getItemBySlot(EquipmentSlot.FEET).copy();
+        state.antennaState = entity.getAntennaState();
+        LoginarAnimationTracker tracker = entity.getAnimationTracker();
+        state.threatRaise = tracker.getThreatRaise(partialTicks);
+        state.attackPhase = tracker.getAttackPhase();
+        state.attackPhaseTicks = tracker.getAttackPhaseTicks(partialTicks);
+        state.rainFlinch = tracker.getRainFlinch(partialTicks);
+        state.fleeAmount = tracker.getFleeAmount(partialTicks);
+        state.eatProgress = tracker.getEatProgress(partialTicks);
+        state.tameReactionProgress = tracker.getTameReactionProgress(partialTicks);
+        state.tameReactionSuccess = tracker.wasTameSuccess();
+        state.sitAmount = tracker.getSitAmount(partialTicks);
     }
 
     @Override

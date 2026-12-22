@@ -14,6 +14,7 @@ import net.silentchaos512.loginar.block.urn.LoginarUrnSwapperScreen;
 import net.silentchaos512.loginar.client.color.item.NextPotionInPouch;
 import net.silentchaos512.loginar.client.color.item.UrnClayColor;
 import net.silentchaos512.loginar.client.color.item.UrnGemColor;
+import net.silentchaos512.loginar.client.renderer.FriendlyLoginarRenderer;
 import net.silentchaos512.loginar.client.renderer.LoginarRenderer;
 import net.silentchaos512.loginar.client.renderer.item.properties.ContainsItems;
 import net.silentchaos512.loginar.item.container.ContainerItemScreen;
@@ -43,7 +44,7 @@ public final class LsClientRegistries {
         MENU_SCREENS.registerScreen(LsMenuTypes.WOOD_RACK, ContainerItemScreen::new);
 
         ENTITY_RENDERERS.registerRenderer(LsEntityTypes.LOGINAR, LoginarRenderer::new);
-        ENTITY_RENDERERS.registerRenderer(LsEntityTypes.FRIENDLY_LOGINAR, LoginarRenderer::new);
+        ENTITY_RENDERERS.registerRenderer(LsEntityTypes.FRIENDLY_LOGINAR, FriendlyLoginarRenderer::new);
 
         ITEM_TINT_SOURCES.register("urn_clay_color", () -> UrnClayColor.CODEC);
         ITEM_TINT_SOURCES.register("urn_gem_color", () -> UrnGemColor.CODEC);

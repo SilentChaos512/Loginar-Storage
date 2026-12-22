@@ -64,6 +64,7 @@ public class WildLoginar extends Monster implements Loginar {
     private static final Identifier ENRAGED_FOLLOW_RANGE_ID = LoginarMod.getId("enraged_follow_range");
     private static final double ENRAGED_FOLLOW_RANGE_BONUS = 20.0;
     private static final EntityDataAccessor<Byte> DATA_ANTENNA_STATE = SynchedEntityData.defineId(WildLoginar.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> DATA_ATTACK_PHASE = SynchedEntityData.defineId(WildLoginar.class, EntityDataSerializers.BYTE);
 
     @Nullable private BlockPos nestPos;
     /** Ticks remaining that this loginar will stand and fight instead of fleeing, after its nest was disturbed. */
@@ -71,6 +72,7 @@ public class WildLoginar extends Monster implements Loginar {
     /** Whether the loginar is currently running away from a player. Server-side only. */
     private boolean fleeing;
     private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
+    private final LoginarAnimationTracker animationTracker = new LoginarAnimationTracker();
 
     public WildLoginar(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -131,6 +133,7 @@ public class WildLoginar extends Monster implements Loginar {
     protected void defineSynchedData(SynchedEntityData.Builder entityData) {
         super.defineSynchedData(entityData);
         entityData.define(DATA_ANTENNA_STATE, (byte) LoginarAntennaState.NORMAL.ordinal());
+        entityData.define(DATA_ATTACK_PHASE, (byte) LoginarAttackPhase.NONE.ordinal());
     }
 
     @Override
@@ -141,6 +144,22 @@ public class WildLoginar extends Monster implements Loginar {
     @Override
     public LoginarAntennaLight getAntennaLight() {
         return antennaLight;
+    }
+
+    @Override
+    public LoginarAnimationTracker getAnimationTracker() {
+        return animationTracker;
+    }
+
+    public LoginarAttackPhase getAttackPhase() {
+        return LoginarAttackPhase.byId(this.entityData.get(DATA_ATTACK_PHASE));
+    }
+
+    /**
+     * Set by the fireball attack goal, so clients can telegraph the attack. Only sends an update when the value changes.
+     */
+    public void setAttackPhase(LoginarAttackPhase phase) {
+        this.entityData.set(DATA_ATTACK_PHASE, (byte) phase.ordinal());
     }
 
     private LoginarAntennaState computeAntennaState() {
@@ -157,6 +176,8 @@ public class WildLoginar extends Monster implements Loginar {
         super.tick();
         if (this.level().isClientSide()) {
             antennaLight.tick(getAntennaState());
+            // Wild loginars never sit, and are never fed
+            animationTracker.tick(false, Loginar.isInRain(this), getAttackPhase(), 0, getAntennaState() == LoginarAntennaState.FLEEING);
         }
     }
 

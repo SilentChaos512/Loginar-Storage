@@ -12,7 +12,7 @@ public class FriendlyLoginarRenderer extends LoginarRenderer<FriendlyLoginar> {
     @Override
     public void extractRenderState(FriendlyLoginar entity, LoginarRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
-        state.sitAmount = entity.getSitAmount(partialTicks);
+        state.walkingOnWater = entity.isWalkingOnWater();
         state.personality = entity.getPersonality();
     }
 }

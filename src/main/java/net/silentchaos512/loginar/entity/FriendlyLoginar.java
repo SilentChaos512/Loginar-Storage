@@ -1,6 +1,5 @@
 package net.silentchaos512.loginar.entity;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -11,7 +10,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -51,17 +49,14 @@ import java.util.List;
 
 public class FriendlyLoginar extends TamableAnimal implements Loginar {
     private static final EntityDataAccessor<Byte> DATA_ANTENNA_STATE = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BYTE);
+    /** Changes each time the loginar is fed, so clients can play the eating animation. */
+    private static final EntityDataAccessor<Byte> DATA_EAT_COUNTER = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BYTE);
 
     /** How unwilling loginars are to enter water, unless they can walk on it. */
     public static final float WATER_PATHFINDING_MALUS = -1.0F;
 
-    /** How many ticks it takes to fully sit down or stand up. */
-    private static final int SIT_TRANSITION_TICKS = 5;
-
     private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
-    /** Client-side progress from standing (0) to sitting (1), for smoothing the sit animation. */
-    private float sitAmount;
-    private float sitAmountO;
+    private final LoginarAnimationTracker animationTracker = new LoginarAnimationTracker();
 
     public FriendlyLoginar(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -90,6 +85,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     protected void defineSynchedData(SynchedEntityData.Builder entityData) {
         super.defineSynchedData(entityData);
         entityData.define(DATA_ANTENNA_STATE, (byte) LoginarAntennaState.FRIENDLY_IDLE.ordinal());
+        entityData.define(DATA_EAT_COUNTER, (byte) 0);
     }
 
     @Override
@@ -106,11 +102,36 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         return LoginarPersonality.fromUuid(this.getUUID());
     }
 
+    @Override
+    public LoginarAnimationTracker getAnimationTracker() {
+        return animationTracker;
+    }
+
     /**
-     * @return Client-side progress from standing (0) to sitting (1)
+     * Tells clients to play the eating animation.
      */
-    public float getSitAmount(float partialTicks) {
-        return Mth.lerp(partialTicks, sitAmountO, sitAmount);
+    private void playEatAnimation() {
+        this.entityData.set(DATA_EAT_COUNTER, (byte) (this.entityData.get(DATA_EAT_COUNTER) + 1));
+    }
+
+    @Override
+    protected void usePlayerItem(Player player, InteractionHand hand, ItemStack stack) {
+        // Breeding and growing babies
+        if (this.isFood(stack)) {
+            this.playEatAnimation();
+        }
+        super.usePlayerItem(player, hand, stack);
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        // Sent by tryToTame
+        if (id == EntityEvent.TAMING_SUCCEEDED) {
+            animationTracker.startTameReaction(true);
+        } else if (id == EntityEvent.TAMING_FAILED) {
+            animationTracker.startTameReaction(false);
+        }
+        super.handleEntityEvent(id);
     }
 
     @Override
@@ -134,9 +155,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         super.tick();
         if (this.level().isClientSide()) {
             antennaLight.tick(getAntennaState());
-            sitAmountO = sitAmount;
-            float step = 1f / SIT_TRANSITION_TICKS;
-            sitAmount = Math.clamp(sitAmount + (this.isInSittingPose() ? step : -step), 0f, 1f);
+            animationTracker.tick(this.isInSittingPose(), this.isExposedToRain(), LoginarAttackPhase.NONE, this.entityData.get(DATA_EAT_COUNTER), false);
         }
         if (this.isInWater() && this.canWalkOnWater()) {
             // Rise to the surface
@@ -183,6 +202,13 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         return FLUID_SURFACE_SHAPE;
     }
 
+    /**
+     * Whether the loginar is standing on the surface of water, thanks to its boots.
+     */
+    public boolean isWalkingOnWater() {
+        return this.onGround() && this.canWalkOnWater() && this.level().getFluidState(this.blockPosition()).is(FluidTags.WATER);
+    }
+
     private boolean canWalkOnWater() {
         ItemStack boots = this.getItemBySlot(EquipmentSlot.FEET);
         return EnchantmentHelper.has(boots, LsEnchantments.WALK_ON_WATER_EFFECT.get()) && !SgearCompat.isBrokenGear(boots);
@@ -208,17 +234,18 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     @Override
     public boolean isInWaterOrRain() {
         boolean touchingWater = this.canWalkOnWater() ? this.isEyeInFluid(FluidTags.WATER) : this.isInWater();
-        return touchingWater || !this.isProtectedFromRain() && this.isInRain();
+        return touchingWater || this.isExposedToRain();
+    }
+
+    /**
+     * Whether rain is falling on the loginar, and no armor keeps it off.
+     */
+    private boolean isExposedToRain() {
+        return !this.isProtectedFromRain() && Loginar.isInRain(this);
     }
 
     private boolean isProtectedFromRain() {
         return this.isWearingBodyArmor() && !SgearCompat.isBrokenGear(this.getBodyArmorItem());
-    }
-
-    // Same as the private method in Entity
-    private boolean isInRain() {
-        BlockPos pos = this.blockPosition();
-        return this.level().isRainingAt(pos) || this.level().isRainingAt(BlockPos.containing(pos.getX(), this.getBoundingBox().maxY, pos.getZ()));
     }
 
     @Override
@@ -302,6 +329,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
                 if (this.isFood(heldItem) && this.getHealth() < this.getMaxHealth()) {
                     this.heal(4.0f);
                     heldItem.consume(1, player);
+                    this.playEatAnimation();
                     this.gameEvent(GameEvent.EAT);
                     return InteractionResult.SUCCESS;
                 } else {
@@ -322,6 +350,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
                 }
             } else if (this.isFood(heldItem)) {
                 heldItem.consume(1, player);
+                this.playEatAnimation();
                 this.tryToTame(player);
                 return InteractionResult.SUCCESS;
             } else {
@@ -339,9 +368,9 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
             this.navigation.stop();
             this.setTarget(null);
             this.setOrderedToSit(true);
-            this.level().broadcastEntityEvent(this, (byte) 7);
+            this.level().broadcastEntityEvent(this, EntityEvent.TAMING_SUCCEEDED);
         } else {
-            this.level().broadcastEntityEvent(this, (byte) 6);
+            this.level().broadcastEntityEvent(this, EntityEvent.TAMING_FAILED);
         }
     }
 

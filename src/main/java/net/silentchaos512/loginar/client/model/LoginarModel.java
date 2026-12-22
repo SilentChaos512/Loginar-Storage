@@ -8,6 +8,8 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.client.renderer.state.LoginarRenderState;
+import net.silentchaos512.loginar.entity.LoginarAntennaState;
+import net.silentchaos512.loginar.entity.LoginarAttackPhase;
 import net.silentchaos512.loginar.entity.LoginarPersonality;
 
 import java.util.Set;
@@ -39,8 +41,22 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 	private static final float SPRAWLED_BODY_DROP = 4.0F;
 	private static final float TUCKED_TENTACLE_ANGLE = 1.4F;
 	private static final float SPRAWLED_TENTACLE_ANGLE = 1.25F;
+	/** How far the tentacles reach below their roots. */
+	private static final float TENTACLE_LENGTH = 7.0F;
+	/** How many pixels a nest guardian stands taller. */
+	private static final float GUARD_RISE = 1.0F;
+	private static final float ENRAGED_BURST_PERIOD = 24F;
+	private static final float ENRAGED_BURST_LENGTH = 8F;
+	/** How far fleeing loginars tilt their backward-facing antennae down. */
+	private static final float FLEE_ANTENNA_TILT = 0.3F;
+	/** Front tentacles raised forward and up, ready to shoot. */
+	private static final float THREAT_TENTACLE_ANGLE = -1.9F;
+	/** Ticks the fireball wind-up lasts. Must match {@code WildLoginarFireballAttackGoal}. */
+	private static final float THREAT_CHARGE_TICKS = 60F;
+	/** Front tentacles curled up toward the body. */
+	private static final float EAT_TENTACLE_ANGLE = -2.3F;
 	/** How far tucked and sprawler loginars hold their tentacles in or out while standing. */
-	private static final float TENTACLE_HINT_LEAN = 0.15F;
+	private static final float TENTACLE_HINT_LEAN = 0.08F;
 	private static final float DROWSY_NOD_PERIOD = 160F;
 	private static final float DROWSY_NOD_LENGTH = 40F;
 
@@ -124,27 +140,213 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 	@Override
 	public void setupAnim(S state) {
 		super.setupAnim(state);
+		boolean fleeing = state.antennaState == LoginarAntennaState.FLEEING;
+		// Scared loginars scurry with quick, short steps. Boots on water skim with short steps too.
+		float legSpeed = fleeing ? 1.6f : 1f;
+		float legSwing = fleeing || state.walkingOnWater ? 0.6f : 1f;
+
 		this.body.xRot = Mth.cos(state.walkAnimationPos * 0.662f) * 0.25f * state.walkAnimationSpeed;
 		float pi = (float) Math.PI;
 		this.antennaLeft.yRot = -30 * pi / 180 + Mth.cos(state.ageInTicks / 4 + pi) * 0.15f;
 		this.antennaRight.yRot = 30 * pi / 180 + Mth.cos(state.ageInTicks / 4) * 0.15f;
-		this.tentacleRightRear.xRot = getLegRotation(state, 0f);
-		this.tentacleLeftRear.xRot = getLegRotation(state, pi);
-		this.tentacleRightMiddle.xRot = getLegRotation(state, pi);
-		this.tentacleLeftMiddle.xRot = getLegRotation(state, 0f);
-		this.tentacleRightFront.xRot = getLegRotation(state, 0f);
-		this.tentacleLeftFront.xRot = getLegRotation(state, pi);
+		this.tentacleRightRear.xRot = getLegRotation(state, 0f, legSpeed, legSwing);
+		this.tentacleLeftRear.xRot = getLegRotation(state, pi, legSpeed, legSwing);
+		this.tentacleRightMiddle.xRot = getLegRotation(state, pi, legSpeed, legSwing);
+		this.tentacleLeftMiddle.xRot = getLegRotation(state, 0f, legSpeed, legSwing);
+		this.tentacleRightFront.xRot = getLegRotation(state, 0f, legSpeed, legSwing);
+		this.tentacleLeftFront.xRot = getLegRotation(state, pi, legSpeed, legSwing);
 
 		if (state.personality != null) {
 			setupPersonalityHints(state, 1f - state.sitAmount);
 		}
+		switch (state.antennaState) {
+			case GUARDING -> setupGuardingAnim(state);
+			case ENRAGED -> setupEnragedAnim(state);
+			case FRIENDLY_HURT -> setupLimpAnim(state);
+			default -> {}
+		}
+		if (state.fleeAmount > 0f) {
+			setupFleeingAnim(state.fleeAmount);
+		}
+		if (state.walkingOnWater) {
+			setupWaterWalkAnim(state);
+		}
+		if (state.rainFlinch > 0f) {
+			setupRainFlinchAnim(state.rainFlinch);
+		}
+		if (state.threatRaise > 0f) {
+			setupThreatAnim(state);
+		}
+		if (state.eatProgress >= 0f) {
+			setupEatAnim(state);
+		}
+		if (state.tameReactionProgress >= 0f) {
+			setupTameReactionAnim(state);
+		}
+		// Last, so sitting settles every other pose
 		if (state.sitAmount > 0f) {
 			setupSitAnim(state, state.sitAmount);
 		}
 	}
 
-	private float getLegRotation(S state, float offset) {
-		return Mth.cos(state.walkAnimationPos * 1.5f + offset) * 0.7f * state.walkAnimationSpeed;
+	private float getLegRotation(S state, float offset, float speed, float swing) {
+		return Mth.cos(state.walkAnimationPos * 1.5f * speed + offset) * 0.7f * swing * state.walkAnimationSpeed;
+	}
+
+	/**
+	 * Moves the body up (negative) or down (positive) by a number of pixels. Scaled by the body, so the offset matches
+	 * for babies, whose parts are scaled up.
+	 */
+	private void moveBodyDown(float pixels) {
+		this.body.y += pixels * this.body.yScale;
+	}
+
+	private static float smoothstep(float t) {
+		return t * t * (3f - 2f * t);
+	}
+
+	/**
+	 * Standing tall on watch, with the antennae sweeping slowly back and forth together.
+	 */
+	private void setupGuardingAnim(S state) {
+		moveBodyDown(-GUARD_RISE);
+		// Stretch the tentacles so they still reach the ground
+		float stretch = 1f + GUARD_RISE / TENTACLE_LENGTH;
+		this.tentacleRightFront.yScale *= stretch;
+		this.tentacleRightMiddle.yScale *= stretch;
+		this.tentacleRightRear.yScale *= stretch;
+		this.tentacleLeftFront.yScale *= stretch;
+		this.tentacleLeftMiddle.yScale *= stretch;
+		this.tentacleLeftRear.yScale *= stretch;
+		float sweep = Mth.sin(state.ageInTicks / 25) * 0.35f;
+		this.antennaLeft.yRot += sweep;
+		this.antennaRight.yRot += sweep;
+	}
+
+	/**
+	 * Tentacles flared wide, and the body shaking with rage in short bursts.
+	 */
+	private void setupEnragedAnim(S state) {
+		leanTentacles(0.35f);
+		float burstTime = state.ageInTicks % ENRAGED_BURST_PERIOD;
+		if (burstTime < ENRAGED_BURST_LENGTH) {
+			float burst = Mth.sin((float) Math.PI * burstTime / ENRAGED_BURST_LENGTH);
+			this.body.zRot += Mth.sin(state.ageInTicks * 2.8f) * 0.06f * burst;
+			this.body.yRot += Mth.cos(state.ageInTicks * 3.3f) * 0.05f * burst;
+		}
+	}
+
+	/**
+	 * Antennae turned around to point backward, tilted back a little. The quick, short steps are in the walk animation.
+	 */
+	private void setupFleeingAnim(float flee) {
+		float amount = smoothstep(flee);
+		// Turn the opposite ways, so the antennae swing out to the sides instead of through each other
+		var yRotationAmount = (float) Math.PI * 0.6f * amount;
+		this.antennaLeft.yRot -= yRotationAmount;
+		this.antennaRight.yRot += yRotationAmount;
+		// Applied before the turn, so this tilts the tips back and down
+		this.antennaLeft.xRot += FLEE_ANTENNA_TILT * amount;
+		this.antennaRight.xRot += FLEE_ANTENNA_TILT * amount;
+	}
+
+	/**
+	 * A badly hurt loginar drags its right rear tentacle and hobbles, with drooping antennae.
+	 */
+	private void setupLimpAnim(S state) {
+		// Trails behind, barely swinging
+		this.tentacleRightRear.xRot = 0.55f + this.tentacleRightRear.xRot * 0.3f;
+		// Dip toward the dragged side once per stride
+		float hobble = Math.max(0f, Mth.cos(state.walkAnimationPos * 1.5f)) * 0.1f * state.walkAnimationSpeed;
+		this.body.zRot -= hobble;
+		this.antennaLeft.xRot += 0.2f;
+		this.antennaRight.xRot += 0.2f;
+	}
+
+	/**
+	 * Tentacles splayed wide to skim the water, and a gentle bob.
+	 */
+	private void setupWaterWalkAnim(S state) {
+		leanTentacles(0.3f);
+		moveBodyDown(Mth.sin(state.ageInTicks * 0.15f) * 0.3f);
+	}
+
+	/**
+	 * Hunched low against the rain, with tentacles drawn in and antennae folded back.
+	 */
+	private void setupRainFlinchAnim(float flinch) {
+		moveBodyDown(2f * flinch);
+		leanTentacles(-0.2f * flinch);
+		this.antennaLeft.xRot -= 0.7f * flinch;
+		this.antennaRight.xRot -= 0.7f * flinch;
+		this.antennaLeft.yRot *= 1f - 0.5f * flinch;
+		this.antennaRight.yRot *= 1f - 0.5f * flinch;
+	}
+
+	/**
+	 * Telegraphs the fireball attack. The front tentacles rise and tremble while charging, then jab forward with each
+	 * shot, and lower again during the cooldown.
+	 */
+	private void setupThreatAnim(S state) {
+		float raise = smoothstep(state.threatRaise);
+		float target = THREAT_TENTACLE_ANGLE;
+		float lunge = 0f;
+		if (state.attackPhase == LoginarAttackPhase.CHARGING) {
+			// Trembles harder as the shot gets closer
+			float charge = Math.min(state.attackPhaseTicks / THREAT_CHARGE_TICKS, 1f);
+			target += Mth.sin(state.ageInTicks * 2.6f) * 0.08f * charge;
+		} else if (state.attackPhase == LoginarAttackPhase.FIRING && state.attackPhaseTicks < 2 * LoginarAttackPhase.TICKS_BETWEEN_SHOTS) {
+			float sinceShot = state.attackPhaseTicks % LoginarAttackPhase.TICKS_BETWEEN_SHOTS;
+			lunge = Math.max(0f, 1f - sinceShot / 4f);
+			target += 1.0f * lunge;
+		}
+
+		raiseFrontTentacle(this.tentacleRightFront, TENTACLE_RIGHT_FRONT_POSE, target, 0.3f, raise);
+		raiseFrontTentacle(this.tentacleLeftFront, TENTACLE_LEFT_FRONT_POSE, target, 0.3f, raise);
+		// Rear back while threatening, and jab forward with each shot
+		this.body.xRot += -0.12f * raise + 0.15f * lunge;
+		this.antennaLeft.yRot -= 0.2f * raise;
+		this.antennaRight.yRot += 0.2f * raise;
+	}
+
+	/**
+	 * Blends a front tentacle toward a raised angle, tilted outward (positive spread) or inward (negative).
+	 */
+	private static void raiseFrontTentacle(ModelPart tentacle, PartPose pose, float xRot, float spread, float amount) {
+		tentacle.xRot = Mth.lerp(amount, tentacle.xRot, xRot);
+		// Positive zRot swings the tip toward -x, so outward is the opposite sign of the root's x
+		tentacle.zRot -= Math.signum(pose.x()) * spread * amount;
+	}
+
+	/**
+	 * The front tentacles curl up toward the body and nibble.
+	 */
+	private void setupEatAnim(S state) {
+		float curl = Mth.sin((float) Math.PI * state.eatProgress);
+		float nibble = Mth.sin(state.ageInTicks * 1.6f) * 0.15f;
+		raiseFrontTentacle(this.tentacleRightFront, TENTACLE_RIGHT_FRONT_POSE, EAT_TENTACLE_ANGLE + nibble, -0.35f, curl);
+		raiseFrontTentacle(this.tentacleLeftFront, TENTACLE_LEFT_FRONT_POSE, EAT_TENTACLE_ANGLE - nibble, -0.35f, curl);
+	}
+
+	/**
+	 * A happy hop with wiggling antennae when tamed, or an annoyed shake when taming fails.
+	 */
+	private void setupTameReactionAnim(S state) {
+		float progress = state.tameReactionProgress;
+		if (state.tameReactionSuccess) {
+			float hop = Mth.sin((float) Math.PI * progress);
+			moveBodyDown(-3f * hop);
+			leanTentacles(0.25f * hop);
+			float wiggle = Mth.sin(state.ageInTicks * 2.2f) * 0.4f * hop;
+			this.antennaLeft.yRot += wiggle;
+			this.antennaRight.yRot += wiggle;
+		} else {
+			// Shake it off, with antennae flicked back in annoyance
+			float fade = 1f - progress;
+			this.body.yRot += Mth.sin((float) Math.PI * 5f * progress) * 0.45f * fade;
+			this.antennaLeft.xRot -= 0.5f * fade;
+			this.antennaRight.xRot -= 0.5f * fade;
+		}
 	}
 
 	/**
@@ -192,8 +394,7 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 		float drop = sprawled ? SPRAWLED_BODY_DROP : TUCKED_BODY_DROP;
 		float tentacleAngle = sprawled ? SPRAWLED_TENTACLE_ANGLE : TUCKED_TENTACLE_ANGLE;
 
-		// Scale by the body so the drop matches for babies, whose parts are scaled up
-		this.body.y += drop * sit * this.body.yScale;
+		moveBodyDown(drop * sit);
 		this.body.xRot *= 1f - sit;
 
 		poseSittingTentacle(this.tentacleRightFront, TENTACLE_RIGHT_FRONT_POSE, sprawled, tentacleAngle, sit, state.ageInTicks, 0f);
