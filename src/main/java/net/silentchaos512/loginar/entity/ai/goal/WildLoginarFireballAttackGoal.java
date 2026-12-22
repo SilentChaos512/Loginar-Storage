@@ -7,6 +7,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.phys.Vec3;
+import net.silentchaos512.loginar.entity.LoginarAttackPhase;
 import net.silentchaos512.loginar.entity.WildLoginar;
 import net.silentchaos512.loginar.setup.LsSounds;
 
@@ -39,6 +40,7 @@ public class WildLoginarFireballAttackGoal extends Goal {
     public void stop() {
         this.lastSeen = 0;
         this.loginar.getNavigation().stop();
+        this.loginar.setAttackPhase(LoginarAttackPhase.NONE);
     }
 
     /**
@@ -82,6 +84,8 @@ public class WildLoginarFireballAttackGoal extends Goal {
     @Override
     public void tick() {
         --this.attackTime;
+        // Only the ranged attack below is telegraphed
+        LoginarAttackPhase phase = LoginarAttackPhase.NONE;
         LivingEntity targetEntity = this.loginar.getTarget();
         if (targetEntity != null) {
             boolean hasLineOfSight = this.loginar.getSensing().hasLineOfSight(targetEntity);
@@ -94,6 +98,7 @@ public class WildLoginarFireballAttackGoal extends Goal {
             double distanceSqr = this.loginar.distanceToSqr(targetEntity);
             if (distanceSqr < 4.0D) {
                 if (!hasLineOfSight) {
+                    this.loginar.setAttackPhase(phase);
                     return;
                 }
 
@@ -113,7 +118,7 @@ public class WildLoginarFireballAttackGoal extends Goal {
                     if (this.attackStep == 1) {
                         this.attackTime = 60;
                     } else if (this.attackStep <= 3) {
-                        this.attackTime = 6;
+                        this.attackTime = LoginarAttackPhase.TICKS_BETWEEN_SHOTS;
                     } else {
                         this.attackTime = 100;
                         this.attackStep = 0;
@@ -143,6 +148,12 @@ public class WildLoginarFireballAttackGoal extends Goal {
                     loginar.level().playSound(null, loginar, LsSounds.LOGINAR_ATTACK.get(), SoundSource.HOSTILE, 1f, 1f);
                 }
 
+                if (this.attackStep == 1) {
+                    phase = LoginarAttackPhase.CHARGING;
+                } else if (this.attackStep > 1) {
+                    phase = LoginarAttackPhase.FIRING;
+                }
+
                 this.loginar.getLookControl().setLookAt(targetEntity, 10.0F, 10.0F);
                 if (!moveForGuarding(targetEntity) && this.loginar.getNavigation().isInProgress()) {
                     // Holding position (e.g. the intruder left the nest area)
@@ -156,6 +167,7 @@ public class WildLoginarFireballAttackGoal extends Goal {
 
             super.tick();
         }
+        this.loginar.setAttackPhase(phase);
     }
 
     private double getFollowDistance() {
