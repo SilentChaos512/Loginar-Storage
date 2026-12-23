@@ -41,3 +41,7 @@ jobs:
       game-versions: |
         1.21
         1.21.1
+      dependencies: |
+        silent-lib(required){modrinth:silent-lib}{curseforge:silent-lib}
+        silent-gear(optional){modrinth:silent-gear}{curseforge:silent-gear}
+        jei(optional){modrinth:jei}{curseforge:jei}
