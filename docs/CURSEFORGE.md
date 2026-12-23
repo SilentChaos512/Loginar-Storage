@@ -137,6 +137,10 @@ Sneak + use to open the lunch box or potion pouch.
 
 You're welcome to include Loginar Storage in modpacks.
 
+## AI use
+
+Some of this mod's code, textures (including the loginar armor) and description text were made with the help of AI.
+
 ## Links
 
 *   [Wiki](https://github.com/SilentChaos512/Loginar-Storage/wiki)
