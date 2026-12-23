@@ -176,7 +176,7 @@ public class WildLoginar extends Monster implements Loginar {
         if (this.level().isClientSide()) {
             antennaLight.tick(getAntennaState());
             // Wild loginars never sit, and are never fed
-            animationTracker.tick(false, Loginar.isInRain(this), getAttackPhase(), 0, getAntennaState() == LoginarAntennaState.FLEEING);
+            animationTracker.tick(false, Loginar.isInRain(this), getAttackPhase(), 0, getAntennaState() == LoginarAntennaState.FLEEING, false);
         }
     }
 

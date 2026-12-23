@@ -49,6 +49,10 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 	private static final float THREAT_CHARGE_TICKS = 60F;
 	/** Front tentacles curled up toward the body. */
 	private static final float EAT_TENTACLE_ANGLE = -2.3F;
+	/** Front tentacles held up and forward, asking for food. */
+	private static final float BEG_TENTACLE_ANGLE = -1.4F;
+	/** How far a begging loginar tips back to look up at the player. */
+	private static final float BEG_LOOK_UP = 0.15F;
 	/** How far tucked and sprawler loginars hold their tentacles in or out while standing. */
 	private static final float TENTACLE_HINT_LEAN = 0.08F;
 	private static final float DROWSY_NOD_PERIOD = 160F;
@@ -177,6 +181,9 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 		if (state.threatRaise > 0f) {
 			setupThreatAnim(state);
 		}
+		if (state.begAmount > 0f) {
+			setupBegAnim(state);
+		}
 		if (state.eatProgress >= 0f) {
 			setupEatAnim(state);
 		}
@@ -186,6 +193,10 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 		// Last, so sitting settles every other pose
 		if (state.sitAmount > 0f) {
 			setupSitAnim(state, state.sitAmount);
+			if (state.begAmount > 0f) {
+				// Sitting flattens the body's tilt, so look up again. The tentacles stay folded.
+				this.body.xRot -= BEG_LOOK_UP * smoothstep(state.begAmount) * state.sitAmount;
+			}
 		}
 	}
 
@@ -323,6 +334,20 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 		tentacle.xRot = Mth.lerp(amount, tentacle.xRot, xRot);
 		// Positive zRot swings the tip toward -x, so outward is the opposite sign of the root's x
 		tentacle.zRot -= Math.signum(pose.x) * spread * amount;
+	}
+
+	/**
+	 * Rises up with the front tentacles held out, pawing at the air, and tips back to look up at the player.
+	 */
+	private void setupBegAnim(AnimState state) {
+		float beg = smoothstep(state.begAmount);
+		float paw = Mth.sin(state.ageInTicks * 0.35f) * 0.15f;
+		raiseFrontTentacle(this.tentacleRightFront, TENTACLE_RIGHT_FRONT_POSE, BEG_TENTACLE_ANGLE + paw, 0.1f, beg);
+		raiseFrontTentacle(this.tentacleLeftFront, TENTACLE_LEFT_FRONT_POSE, BEG_TENTACLE_ANGLE - paw, 0.1f, beg);
+		this.body.xRot -= BEG_LOOK_UP * beg;
+		// Antennae perk up
+		this.antennaLeft.xRot -= 0.2f * beg;
+		this.antennaRight.xRot -= 0.2f * beg;
 	}
 
 	/**
@@ -472,6 +497,7 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 		float attackPhaseTicks;
 		float fleeAmount;
 		float rainFlinch;
+		float begAmount;
 		float eatProgress = -1f;
 		float tameReactionProgress = -1f;
 		boolean tameReactionSuccess;
@@ -491,6 +517,7 @@ public class LoginarModel<T extends LivingEntity & Loginar> extends EntityModel<
 			this.attackPhase = tracker.getAttackPhase();
 			this.attackPhaseTicks = tracker.getAttackPhaseTicks(partialTicks);
 			this.rainFlinch = tracker.getRainFlinch(partialTicks);
+			this.begAmount = tracker.getBegAmount(partialTicks);
 			this.fleeAmount = tracker.getFleeAmount(partialTicks);
 			this.eatProgress = tracker.getEatProgress(partialTicks);
 			this.tameReactionProgress = tracker.getTameReactionProgress(partialTicks);
