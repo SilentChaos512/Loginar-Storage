@@ -9,6 +9,7 @@ Loginar Storage adds colorful urns that keep their contents when you pick them u
 - **Loginars:** shy, squid-like aliens that live deep underground (below Y 9) in certain chunks, much like slime chunks. They drop antennae (the key crafting material), tentacles you can cook, and the occasional fire pearl. Using an antenna inside a loginar chunk makes it shine faintly.
 - **Loginar armor:** body armor and boots for friendly loginars, in five materials. Body armor keeps the rain off and has a dyeable cloth portion, and boots can be enchanted to let the loginar walk on water.
 - **Loginar nests:** wild loginars sometimes lay a nest of 1–5 eggs and defend it fiercely. If the mother dies, the eggs die off one by one.
+- **Breeding:** feed two tamed loginars their food and one lays an egg. On magma, the egg is placed and starts hatching; anywhere else it drops as an item.
 - **Loginar dungeons:** underground structures that can hold urns full of loot.
 - **Loginar urns:** placeable, portable containers in six sizes, from Tiny (9 slots) to Super (108 slots). They keep their contents when broken, like shulker boxes, and you can color them with any terracotta, gem or dye.
 - **Crystals:** each urn size needs a matching crystal. Your first crystal of each size is hard to make, but you can clone it cheaply.

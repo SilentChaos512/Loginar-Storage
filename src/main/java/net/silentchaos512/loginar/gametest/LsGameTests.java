@@ -36,6 +36,7 @@ import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.FriendlyLoginar;
 import net.silentchaos512.loginar.item.LoginarArmorMaterial;
+import net.silentchaos512.loginar.setup.LsBlocks;
 import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsItems;
@@ -68,6 +69,9 @@ public final class LsGameTests {
         FUNCTIONS.register("friendly_loginar_stands_on_lava", () -> helper -> standsOnLava(helper, LsEntityTypes.FRIENDLY_LOGINAR.get()));
         FUNCTIONS.register("wild_loginar_stands_on_lava", () -> helper -> standsOnLava(helper, LsEntityTypes.LOGINAR.get()));
         FUNCTIONS.register("loginar_armor_advancement", () -> LsGameTests::armorAdvancement);
+        FUNCTIONS.register("loginar_breeding_drops_egg", () -> helper -> breedingLaysEgg(helper, false));
+        FUNCTIONS.register("loginar_breeding_lays_egg_on_magma", () -> helper -> breedingLaysEgg(helper, true));
+        FUNCTIONS.register("loginar_beg_only_when_wanting_food", () -> LsGameTests::wantsFood);
         if (SgearCompat.isLoaded()) {
             SgearGameTests.register(FUNCTIONS);
         }
@@ -244,6 +248,61 @@ public final class LsGameTests {
     }
 
     /** Same as what the server does when a player right-clicks an entity. */
+    private static void breedingLaysEgg(GameTestHelper helper, boolean onMagma) {
+        for (int x = 0; x <= 2; x++) {
+            helper.setBlock(new BlockPos(x, 0, 0), onMagma ? Blocks.MAGMA_BLOCK : Blocks.STONE);
+        }
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        FriendlyLoginar partner = spawnLoginar(helper, new Vec3(2.5, 1, 0.5));
+        loginar.setInLove(null);
+        partner.setInLove(null);
+        helper.assertFalse(loginar.canMate(partner), "Untamed loginars should not breed");
+
+        loginar.tame(owner);
+        partner.tame(owner);
+        partner.setInSittingPose(true);
+        helper.assertFalse(loginar.canMate(partner), "Sitting loginars should not breed");
+        partner.setInSittingPose(false);
+        helper.assertTrue(loginar.canMate(partner), "Tamed loginars in love should breed");
+
+        loginar.spawnChildFromBreeding(helper.getLevel(), partner);
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(FriendlyLoginar.class, loginar.getBoundingBox().inflate(4)).size() == 2, "Breeding should not spawn a baby");
+        helper.assertTrue(loginar.getAge() > 0 && !loginar.isInLove() && !partner.isInLove(), "Parents should be on breeding cooldown");
+        BlockPos eggPos = new BlockPos(0, 1, 0);
+        if (onMagma) {
+            helper.assertBlockPresent(LsBlocks.LOGINAR_EGG.get(), eggPos);
+        } else {
+            helper.assertBlockNotPresent(LsBlocks.LOGINAR_EGG.get(), eggPos);
+            helper.assertItemEntityPresent(LsBlocks.LOGINAR_EGG.get().asItem(), eggPos, 2.0);
+        }
+        helper.succeed();
+    }
+
+    private static void wantsFood(GameTestHelper helper) {
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        helper.assertTrue(loginar.wantsFood(), "Untamed loginars want food for taming");
+
+        loginar.tame(owner);
+        helper.assertTrue(loginar.wantsFood(), "Newly tamed loginars want food to heal up to their new max health");
+        loginar.setHealth(loginar.getMaxHealth());
+        helper.assertTrue(loginar.wantsFood(), "Healthy adults want food for breeding");
+        loginar.setInLove(null);
+        helper.assertFalse(loginar.wantsFood(), "Loginars already in love do not want food");
+
+        loginar.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 2f);
+        helper.assertTrue(loginar.wantsFood(), "Hurt loginars want food for healing");
+        loginar.setHealth(loginar.getMaxHealth());
+
+        loginar.resetLove();
+        loginar.setAge(6000);
+        helper.assertFalse(loginar.wantsFood(), "Loginars on breeding cooldown do not want food");
+        loginar.setBaby(true);
+        helper.assertTrue(loginar.wantsFood(), "Babies want food for growing up");
+        helper.succeed();
+    }
+
     private static void useOn(ServerPlayer player, FriendlyLoginar loginar, ItemStack stack) {
         ItemStack usedStack = stack.copy();
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);

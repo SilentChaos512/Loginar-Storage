@@ -42,6 +42,7 @@ public class LoginarRenderer<T extends Mob & Loginar> extends MobRenderer<T, Log
         state.attackPhase = tracker.getAttackPhase();
         state.attackPhaseTicks = tracker.getAttackPhaseTicks(partialTicks);
         state.rainFlinch = tracker.getRainFlinch(partialTicks);
+        state.begAmount = tracker.getBegAmount(partialTicks);
         state.fleeAmount = tracker.getFleeAmount(partialTicks);
         state.eatProgress = tracker.getEatProgress(partialTicks);
         state.tameReactionProgress = tracker.getTameReactionProgress(partialTicks);

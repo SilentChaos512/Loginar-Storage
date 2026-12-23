@@ -26,6 +26,8 @@ public class LoginarRenderState extends LivingEntityRenderState {
     public float fleeAmount;
     /** How hunched against the rain the loginar is, from 0 to 1. */
     public float rainFlinch;
+    /** How far the loginar has risen up to beg for food, from 0 to 1. */
+    public float begAmount;
     /** Progress through the eating animation from 0 to 1, or -1 if not eating. */
     public float eatProgress = -1f;
     /** Progress through the reaction to a taming attempt from 0 to 1, or -1 if not reacting. */

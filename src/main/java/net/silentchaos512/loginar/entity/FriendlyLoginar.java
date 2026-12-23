@@ -4,6 +4,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -32,13 +34,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.silentchaos512.loginar.block.LoginarEggBlock;
 import net.silentchaos512.loginar.compat.SgearCompat;
+import net.silentchaos512.loginar.entity.ai.goal.LoginarBegGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFloatInWaterGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFollowOwnerGoal;
+import net.silentchaos512.loginar.setup.LsBlocks;
 import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsSounds;
@@ -51,6 +58,8 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     private static final EntityDataAccessor<Byte> DATA_ANTENNA_STATE = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BYTE);
     /** Changes each time the loginar is fed, so clients can play the eating animation. */
     private static final EntityDataAccessor<Byte> DATA_EAT_COUNTER = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BYTE);
+    /** Whether a nearby player is holding food the loginar wants. */
+    private static final EntityDataAccessor<Boolean> DATA_BEGGING = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BOOLEAN);
 
     /** How unwilling loginars are to enter water, unless they can walk on it. */
     public static final float WATER_PATHFINDING_MALUS = -1.0F;
@@ -73,7 +82,9 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.0, true));
         this.goalSelector.addGoal(6, new LoginarFollowOwnerGoal(this, 1.0, 10.0f, 2.0f));
+        this.goalSelector.addGoal(7, new BreedGoal(this, 1.0));
         this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 1.0));
+        this.goalSelector.addGoal(9, new LoginarBegGoal(this, 8.0));
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Player.class, 8.0f));
         this.goalSelector.addGoal(10, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
@@ -86,6 +97,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         super.defineSynchedData(entityData);
         entityData.define(DATA_ANTENNA_STATE, (byte) LoginarAntennaState.FRIENDLY_IDLE.ordinal());
         entityData.define(DATA_EAT_COUNTER, (byte) 0);
+        entityData.define(DATA_BEGGING, false);
     }
 
     @Override
@@ -105,6 +117,17 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     @Override
     public LoginarAnimationTracker getAnimationTracker() {
         return animationTracker;
+    }
+
+    public boolean isBegging() {
+        return this.entityData.get(DATA_BEGGING);
+    }
+
+    /**
+     * Set by {@link LoginarBegGoal}. Only sends an update to clients when the value changes.
+     */
+    public void setBegging(boolean begging) {
+        this.entityData.set(DATA_BEGGING, begging);
     }
 
     /**
@@ -143,6 +166,8 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
             state = LoginarAntennaState.FRIENDLY_HURT;
         } else if (this.getTarget() != null) {
             state = LoginarAntennaState.FRIENDLY_COMBAT;
+        } else if (this.isBegging()) {
+            state = LoginarAntennaState.FRIENDLY_BEGGING;
         } else {
             state = LoginarAntennaState.FRIENDLY_IDLE;
         }
@@ -155,7 +180,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         super.tick();
         if (this.level().isClientSide()) {
             antennaLight.tick(getAntennaState());
-            animationTracker.tick(this.isInSittingPose(), this.isExposedToRain(), LoginarAttackPhase.NONE, this.entityData.get(DATA_EAT_COUNTER), false);
+            animationTracker.tick(this.isInSittingPose(), this.isExposedToRain(), LoginarAttackPhase.NONE, this.entityData.get(DATA_EAT_COUNTER), false, this.isBegging());
         }
         if (this.isInWater() && this.canWalkOnWater()) {
             // Rise to the surface
@@ -180,6 +205,37 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     @Override
     public AgeableMob getBreedOffspring(ServerLevel pLevel, AgeableMob pOtherParent) {
         return LsEntityTypes.FRIENDLY_LOGINAR.get().create(pLevel, EntitySpawnReason.BREEDING);
+    }
+
+    @Override
+    public boolean canMate(Animal partner) {
+        // Like wolves, only tamed loginars that are not sitting can breed
+        return partner != this
+                && this.isTame()
+                && partner instanceof FriendlyLoginar other
+                && other.isTame()
+                && !other.isInSittingPose()
+                && this.isInLove()
+                && other.isInLove();
+    }
+
+    /**
+     * Loginars lay an egg instead of having a live baby. Standing on magma, the egg is placed so it starts hatching right
+     * away. Anywhere else it is dropped as an item, since the egg block can only be picked up with silk touch.
+     */
+    @Override
+    public void spawnChildFromBreeding(ServerLevel level, Animal partner) {
+        LoginarEggBlock eggBlock = LsBlocks.LOGINAR_EGG.get();
+        BlockPos pos = this.blockPosition();
+        BlockState egg = eggBlock.defaultBlockState();
+        if (eggBlock.onMagma(level, pos) && level.getBlockState(pos).canBeReplaced() && egg.canSurvive(level, pos)) {
+            level.setBlock(pos, egg, Block.UPDATE_ALL);
+            level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(this, egg));
+        } else {
+            this.spawnAtLocation(level, new ItemStack(eggBlock));
+        }
+        this.playSound(SoundEvents.TURTLE_LAY_EGG, 0.3f, 0.9f + this.random.nextFloat() * 0.2f);
+        this.finalizeSpawnChildFromBreeding(level, partner, null);
     }
 
     @Override
@@ -319,6 +375,17 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         this.level().playSound(null, this, SoundEvents.DYE_USE, SoundSource.PLAYERS, 1f, 1f);
         stack.consume(1, player);
         return true;
+    }
+
+    /**
+     * Whether feeding this loginar right now would do anything: tame it, heal it, put it in the mood to breed, or
+     * help a baby grow up. Mirrors the checks in {@link #mobInteract} and {@code Animal.mobInteract}.
+     */
+    public boolean wantsFood() {
+        if (!this.isTame() || this.getHealth() < this.getMaxHealth()) {
+            return true;
+        }
+        return (this.getAge() == 0 && this.canFallInLove()) || this.canAgeUp();
     }
 
     @Override
