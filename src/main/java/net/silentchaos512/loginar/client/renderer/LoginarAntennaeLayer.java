@@ -1,12 +1,16 @@
 package net.silentchaos512.loginar.client.renderer;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,7 +22,7 @@ import net.silentchaos512.loginar.entity.LoginarAntennaState;
 
 // The glowy ball portion on the end of the loginar entity model's antennae
 public class LoginarAntennaeLayer<T extends LivingEntity & Loginar> extends EyesLayer<T, LoginarModel<T>> {
-    private static final RenderType LOGINAR_ANTENNAE = RenderType.eyes(LoginarMod.getId("textures/entity/loginar_antennae.png"));
+    private static final RenderType LOGINAR_ANTENNAE = GlowRenderType.create(LoginarMod.getId("textures/entity/loginar_antennae.png"));
 
     public LoginarAntennaeLayer(RenderLayerParent<T, LoginarModel<T>> parent) {
         super(parent);
@@ -58,5 +62,32 @@ public class LoginarAntennaeLayer<T extends LivingEntity & Loginar> extends Eyes
                 Mth.clamp((int) (FastColor.ARGB32.green(color) * scale), 0, 255),
                 Mth.clamp((int) (FastColor.ARGB32.blue(color) * scale), 0, 255)
         );
+    }
+
+    /**
+     * Same as {@link RenderType#eyes}, but with translucent blending. The vanilla type adds its color to what is already
+     * there, and the antenna tips are white underneath, so in any light the color would wash out to white.
+     */
+    private static final class GlowRenderType extends RenderStateShard {
+        private GlowRenderType(String name, Runnable setupState, Runnable clearState) {
+            super(name, setupState, clearState);
+        }
+
+        private static RenderType create(ResourceLocation texture) {
+            return RenderType.create(
+                    LoginarMod.MOD_ID + ":antennae_glow",
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    1536,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(RENDERTYPE_EYES_SHADER)
+                            .setTextureState(new TextureStateShard(texture, false, false))
+                            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                            .setWriteMaskState(COLOR_WRITE)
+                            .createCompositeState(false)
+            );
+        }
     }
 }
