@@ -36,6 +36,7 @@ Backports of features from the 1.21.5+ versions.
 - Lunch box now selects the best food (avoids overfilling hunger bar) and displays the next food to be eaten when held
 ### Fixed
 - Loginars appearing partly sunken when walking on lava
+- Loginar antenna lights looking almost white instead of showing their color
 
 ## [1.21.1-1.4.8] - 2026-04-18
 ### Changed
