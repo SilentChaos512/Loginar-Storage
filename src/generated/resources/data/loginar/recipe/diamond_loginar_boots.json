@@ -6,8 +6,8 @@
     "l": "#c:leathers"
   },
   "pattern": [
-    "# #",
-    "#l#"
+    "#l#",
+    " # "
   ],
   "result": {
     "id": "loginar:diamond_loginar_boots"

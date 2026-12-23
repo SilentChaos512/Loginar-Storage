@@ -70,7 +70,7 @@ final class SgearGameTests {
         ItemStack iron = new ItemStack(Items.IRON_INGOT);
         ItemStack diamond = new ItemStack(Items.DIAMOND);
         ItemStack bodyPlates = craft(helper, SgearLoginarArmor.BODY_ARMOR.mainPart(), bodyBlueprint, iron, iron, iron, iron, iron, iron);
-        ItemStack bootPlates = craft(helper, SgearLoginarArmor.BOOTS.mainPart(), bootsBlueprint, diamond, diamond, diamond, diamond);
+        ItemStack bootPlates = craft(helper, SgearLoginarArmor.BOOTS.mainPart(), bootsBlueprint, diamond, diamond, diamond);
 
         ItemStack body = craft(helper, SgearLoginarArmor.BODY_ARMOR.gearItem(), bodyPlates);
         ItemStack boots = craft(helper, SgearLoginarArmor.BOOTS.gearItem(), bootPlates);
@@ -163,7 +163,7 @@ final class SgearGameTests {
 
         ItemStack iron = new ItemStack(Items.IRON_INGOT);
         craft(helper, SgearLoginarArmor.BODY_ARMOR.mainPart(), bodyTemplate, iron, iron, iron, iron, iron, iron);
-        craft(helper, SgearLoginarArmor.BOOTS.mainPart(), bootsTemplate, iron, iron, iron, iron);
+        craft(helper, SgearLoginarArmor.BOOTS.mainPart(), bootsTemplate, iron, iron, iron);
         helper.succeed();
     }
 
@@ -209,12 +209,12 @@ final class SgearGameTests {
         ItemStack bootsBlueprint = new ItemStack(SgearLoginarArmor.BOOTS.blueprint());
         ItemStack iron = new ItemStack(Items.IRON_INGOT);
         ItemStack bodyPlates = craft(helper, SgearLoginarArmor.BODY_ARMOR.mainPart(), bodyBlueprint, iron, iron, iron, iron, iron, iron);
-        ItemStack bootPlates = craft(helper, SgearLoginarArmor.BOOTS.mainPart(), bootsBlueprint, iron, iron, iron, iron);
+        ItemStack bootPlates = craft(helper, SgearLoginarArmor.BOOTS.mainPart(), bootsBlueprint, iron, iron, iron);
         assertSalvaged(helper, craft(helper, SgearLoginarArmor.BODY_ARMOR.gearItem(), bodyPlates), SgearLoginarArmor.BODY_ARMOR.mainPart(), 1);
         assertSalvaged(helper, craft(helper, SgearLoginarArmor.BOOTS.gearItem(), bootPlates), SgearLoginarArmor.BOOTS.mainPart(), 1);
         // Plates are salvaged separately
         assertSalvaged(helper, bodyPlates, Items.IRON_INGOT, 6);
-        assertSalvaged(helper, bootPlates, Items.IRON_INGOT, 4);
+        assertSalvaged(helper, bootPlates, Items.IRON_INGOT, 3);
         helper.succeed();
     }
 

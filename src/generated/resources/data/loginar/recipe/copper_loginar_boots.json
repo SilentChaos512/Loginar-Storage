@@ -6,8 +6,8 @@
     "l": "#c:leathers"
   },
   "pattern": [
-    "# #",
-    "#l#"
+    "#l#",
+    " # "
   ],
   "result": {
     "id": "loginar:copper_loginar_boots"
