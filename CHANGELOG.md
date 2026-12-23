@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Boots for all six tentacles
 - Water Walking enchantment for loginar boots, which lets the loginar walk across water
 - Modular loginar body armor and boots, made from any Silent Gear material. Only available if Silent Gear 4.5+ is installed.
-  - Like other Silent Gear items, they break instead of being destroyed. Broken armor does not protect from rain, and broken boots do not walk on water, until repaired.
+  - Like other Silent Gear items, they break instead of being destroyed. Broken armor has no armor value and does not protect from rain, and broken boots do not walk on water, until repaired.
 - Advancement for equipping a loginar with both body armor and boots
 - Tamed loginars can now be bred by feeding them coal, charcoal, or fire charges. One parent lays a loginar egg: on magma, the egg is placed and starts hatching. Anywhere else, it drops as an item.
 - Friendly loginars beg when a nearby player is holding food they want

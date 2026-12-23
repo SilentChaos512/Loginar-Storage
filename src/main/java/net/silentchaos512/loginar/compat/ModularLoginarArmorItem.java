@@ -6,6 +6,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.equipment.Equippable;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.item.gear.GearArmorItem;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 
@@ -31,6 +33,14 @@ public class ModularLoginarArmorItem extends GearArmorItem {
     public ModularLoginarArmorItem(Supplier<GearType> gearType, ArmorType armorType, Properties properties) {
         super(gearType, armorType, properties);
         this.armorType = armorType;
+    }
+
+    @Override
+    public void buildAttributes(ItemStack gear, ItemAttributeModifiers.Builder builder) {
+        // Silent Gear does not remove the armor value of broken armor
+        if (!GearHelper.isBroken(gear)) {
+            super.buildAttributes(gear, builder);
+        }
     }
 
     @Override
