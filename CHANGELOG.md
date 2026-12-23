@@ -3,7 +3,8 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [26.4-1.8.0] - 2026-12-22
+- Ported to NeoForge 26.4 (requires NeoForge 26.4.0.25-beta+ and Silent Lib 14.0+)
 ### Added
 - Armor for friendly loginars, in copper, iron, gold, diamond, and netherite. Right-click your tamed loginar to equip it, and use shears to remove it.
   - Body armor protects the loginar from rain (but not from being in water). The cloth portion can be dyed, either by crafting or by using dye on a loginar wearing it.
@@ -12,12 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Modular loginar body armor and boots, made from any Silent Gear material. Only available if Silent Gear 4.5+ is installed.
   - Like other Silent Gear items, they break instead of being destroyed. Broken armor does not protect from rain, and broken boots do not walk on water, until repaired.
 - Advancement for equipping a loginar with both body armor and boots
+- Tamed loginars can now be bred by feeding them coal, charcoal, or fire charges. One parent lays a loginar egg: on magma, the egg is placed and starts hatching. Anywhere else, it drops as an item.
+- Friendly loginars beg when a nearby player is holding food they want
+- Friendly loginars have one of three personalities, which changes how they sit and stand
+- Friendly loginars' antennae glow pink when they are at low health
+- Wild loginars raise their front tentacles as a warning before shooting fireballs
+- New loginar animations, including eating, limping, fleeing, guarding a nest, being enraged, and walking on water
 ### Fixed
 - Loginars sinking into lava instead of walking on it
-
-## [26.4-1.7.0] - 2026-12-20
-- Ported to NeoForge 26.4 (requires NeoForge 26.4.0.25-beta+ and Silent Lib 14.0+)
-### Fixed
 - Crash when starting a dedicated server
 - Upgraded loginar urns keeping the name and model of the old urn
 - Huge loginar urn recipe not being unlocked in the recipe book
