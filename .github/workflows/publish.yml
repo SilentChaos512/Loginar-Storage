@@ -2,7 +2,7 @@
 # The steps are in publish-reusable.yml; this file only says what is specific to this branch.
 #
 # Normal use: create a GitHub release with the tag v<minecraft_version>-<mod_version>
-# (e.g. v26.4-1.7.0). This builds the jar and uploads it to all three places.
+# (e.g. v26.4-1.8.0). This builds the jar and uploads it to all three places.
 #
 # Every push to master and every pull request into it builds the jar, without publishing.
 #
@@ -40,3 +40,7 @@ jobs:
     with:
       publish: ${{ github.event_name == 'release' || inputs.publish == true }}
       java-version: '25'
+      dependencies: |
+        silent-lib(required){modrinth:silent-lib}{curseforge:silent-lib}
+        silent-gear(optional){modrinth:silent-gear}{curseforge:silent-gear}
+        jei(optional){modrinth:jei}{curseforge:jei}
