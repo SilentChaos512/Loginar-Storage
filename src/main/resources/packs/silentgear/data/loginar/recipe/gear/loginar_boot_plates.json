@@ -21,11 +21,6 @@
       "type": "silentgear:material",
       "gear_type": "loginar:loginar_boots",
       "part_type": "silentgear:main"
-    },
-    {
-      "type": "silentgear:material",
-      "gear_type": "loginar:loginar_boots",
-      "part_type": "silentgear:main"
     }
   ],
   "result": {

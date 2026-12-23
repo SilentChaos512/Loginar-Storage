@@ -362,8 +362,8 @@ public class ModRecipeProvider extends LibRecipeProvider {
                 .unlockedBy("has_item", has(ingredient))
                 .save(consumer);
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, LsItems.LOGINAR_BOOTS.get(material))
-                .pattern("# #")
                 .pattern("#l#")
+                .pattern(" # ")
                 .define('#', ingredient)
                 .define('l', Tags.Items.LEATHERS)
                 .unlockedBy("has_item", has(ingredient))
