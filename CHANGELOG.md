@@ -3,19 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-### Added
-- Armor for friendly loginars, in iron, gold, diamond, and netherite. Right-click your tamed loginar to equip it, and use shears to remove it.
-  - Body armor protects the loginar from rain (but not from being in water). The cloth portion can be dyed, either by crafting or by using dye on a loginar wearing it.
-  - Boots for all six tentacles
-- Water Walking enchantment for loginar boots, which lets the loginar walk across water
-- Modular loginar body armor and boots, made from any Silent Gear material. Only available if Silent Gear 4.2.4+ is installed.
-  - Like other Silent Gear items, they break instead of being destroyed. Broken armor does not protect from rain, and broken boots do not walk on water, until repaired.
-- Advancement for equipping a loginar with both body armor and boots
-### Fixed
-- Loginars appearing partly sunken when walking on lava
-
-## [1.21.1-1.4.9] - 2026-12-20
+## [1.21.1-1.4.9] - 2026-12-22
 Backports of features from the 1.21.5+ versions.
 ### Added
 - Loginar nests. Wild loginars will occasionally lay a nest of 1-5 loginar eggs (only one nest per chunk), making loginar eggs obtainable in survival mode.
@@ -29,10 +17,25 @@ Backports of features from the 1.21.5+ versions.
   - Small crystals can be crafted from loginar antennae, tiny crystals, or "cloned" like others
   - All other crystals have a recipe using the previous crystal (similar to the old urn upgrade recipes), plus a "clone" recipe which is significantly cheaper.
   - The idea behind this change is that getting your first crystal/urn of a given size is difficult, while getting more of the same is easier.
+- Armor for friendly loginars, in iron, gold, diamond, and netherite. Right-click your tamed loginar to equip it, and use shears to remove it.
+  - Body armor protects the loginar from rain (but not from being in water). The cloth portion can be dyed, either by crafting or by using dye on a loginar wearing it.
+  - Boots for all six tentacles
+- Water Walking enchantment for loginar boots, which lets the loginar walk across water
+- Modular loginar body armor and boots, made from any Silent Gear material. Only available if Silent Gear 4.2.4+ is installed.
+  - Like other Silent Gear items, they break instead of being destroyed. Broken armor does not protect from rain, and broken boots do not walk on water, until repaired.
+- Advancement for equipping a loginar with both body armor and boots
+- Tamed loginars can now be bred by feeding them coal, charcoal, or fire charges. One parent lays a loginar egg: on magma, the egg is placed and starts hatching. Anywhere else, it drops as an item.
+- Friendly loginars beg when a nearby player is holding food they want
+- Friendly loginars have one of three personalities, which changes how they sit and stand
+- Friendly loginars' antennae glow pink when they are at low health
+- Wild loginars raise their front tentacles as a warning before shooting fireballs
+- New loginar animations, including eating, limping, fleeing, guarding a nest, being enraged, and walking on water
 ### Changed
 - Loginar urns and other container items (lunchbox, gem bag, etc.) now require crystals in place of loginar antennae
 - Loginar urns are now upgraded by crafting them with a crystal, rather than the previous, complex recipes.
 - Lunch box now selects the best food (avoids overfilling hunger bar) and displays the next food to be eaten when held
+### Fixed
+- Loginars appearing partly sunken when walking on lava
 
 ## [1.21.1-1.4.8] - 2026-04-18
 ### Changed
