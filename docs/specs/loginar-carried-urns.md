@@ -2,7 +2,7 @@
 
 First release of the loginar storage helper. Target: **26.4-1.9.0** on `master`, then a port to 1.21.1.
 
-Status: draft. Nothing here is implemented yet.
+Status: design settled. Nothing here is implemented yet.
 
 ## 1. Summary
 
@@ -277,11 +277,13 @@ That branch already has begging, antenna states, the animation tracker and game 
 - Different item component and menu slot helpers
 - The bundle insert fail sound may not exist there. Use the insert sound at a lower pitch.
 
-## 13. Open questions
+## 13. Decisions
 
-1. **Four slots:** fixed at four, or should some be earned?
-2. **Urns on the head:** good, or would you prefer them held in the front tentacles or on the back?
-3. **Opening without a Backpack upgrade:** the spec allows it, since the loginar has to be nearby. Is that too generous?
+Settled on 2026-12-25:
+
+1. **Four slots:** all four are available from the moment the loginar is tamed. None are earned.
+2. **Visible urn:** it rides on the loginar's head.
+3. **Opening carried urns:** no Backpack upgrade is needed, since the loginar has to be nearby.
 
 ## To confirm when implementing
 
