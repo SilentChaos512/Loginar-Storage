@@ -33,6 +33,8 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.loginar.LoginarMod;
+import net.silentchaos512.loginar.block.urn.LoginarUrnBlockEntity;
+import net.silentchaos512.loginar.block.urn.UrnHelper;
 import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.FriendlyLoginar;
 import net.silentchaos512.loginar.item.LoginarArmorMaterial;
@@ -44,7 +46,7 @@ import net.silentchaos512.loginar.setup.LsItems;
 import java.util.function.Consumer;
 
 /**
- * Game tests for loginar armor. Run with the gameTestServer task.
+ * Game tests for loginars and urns. Run with the gameTestServer task.
  */
 public final class LsGameTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, LoginarMod.MOD_ID);
@@ -72,6 +74,8 @@ public final class LsGameTests {
         FUNCTIONS.register("loginar_breeding_drops_egg", () -> helper -> breedingLaysEgg(helper, false));
         FUNCTIONS.register("loginar_breeding_lays_egg_on_magma", () -> helper -> breedingLaysEgg(helper, true));
         FUNCTIONS.register("loginar_beg_only_when_wanting_food", () -> LsGameTests::wantsFood);
+        FUNCTIONS.register("urn_insert_merges_first", () -> LsGameTests::urnInsertMergesFirst);
+        FUNCTIONS.register("urn_insert_overflow", () -> LsGameTests::urnInsertOverflow);
         if (SgearCompat.isLoaded()) {
             SgearGameTests.register(FUNCTIONS);
         }
@@ -301,6 +305,65 @@ public final class LsGameTests {
         loginar.setBaby(true);
         helper.assertTrue(loginar.wantsFood(), "Babies want food for growing up");
         helper.succeed();
+    }
+
+    private static void urnInsertMergesFirst(GameTestHelper helper) {
+        LoginarUrnBlockEntity urn = placeTinyUrn(helper);
+        // Slot 0 is empty, and slot 1 does not match
+        urn.setItem(1, new ItemStack(Items.DIRT, 10));
+        urn.setItem(2, new ItemStack(Items.COBBLESTONE, 60));
+        urn.setItem(3, new ItemStack(Items.COBBLESTONE, 62));
+
+        ItemStack stack = new ItemStack(Items.COBBLESTONE, 5);
+        helper.assertTrue(UrnHelper.tryAddItem(urn, stack), "Items were not added");
+        assertSlot(helper, urn, 0, ItemStack.EMPTY);
+        assertSlot(helper, urn, 1, new ItemStack(Items.DIRT, 10));
+        assertSlot(helper, urn, 2, new ItemStack(Items.COBBLESTONE, 64));
+        assertSlot(helper, urn, 3, new ItemStack(Items.COBBLESTONE, 63));
+        helper.assertTrue(stack.isEmpty(), "Added items were not removed from the stack");
+
+        // Whatever does not fit in partial stacks goes in the first empty slot
+        stack = new ItemStack(Items.COBBLESTONE, 11);
+        helper.assertTrue(UrnHelper.tryAddItem(urn, stack), "Items were not added");
+        assertSlot(helper, urn, 0, new ItemStack(Items.COBBLESTONE, 10));
+        assertSlot(helper, urn, 3, new ItemStack(Items.COBBLESTONE, 64));
+        helper.assertTrue(stack.isEmpty(), "Added items were not removed from the stack");
+        helper.succeed();
+    }
+
+    private static void urnInsertOverflow(GameTestHelper helper) {
+        LoginarUrnBlockEntity urn = placeTinyUrn(helper);
+        for (int i = 0; i < urn.getContainerSize(); ++i) {
+            urn.setItem(i, new ItemStack(Items.DIRT, 64));
+        }
+        urn.setItem(4, new ItemStack(Items.ENDER_PEARL, 14));
+        urn.setItem(7, new ItemStack(Items.ENDER_PEARL, 15));
+
+        ItemStack stack = new ItemStack(Items.ENDER_PEARL, 10);
+        helper.assertTrue(UrnHelper.tryAddItem(urn, stack), "Items were not added");
+        assertSlot(helper, urn, 4, new ItemStack(Items.ENDER_PEARL, 16));
+        assertSlot(helper, urn, 7, new ItemStack(Items.ENDER_PEARL, 16));
+        helper.assertTrue(stack.getCount() == 7, "Wrong amount left over: " + stack.getCount());
+
+        helper.assertFalse(UrnHelper.tryAddItem(urn, stack), "Items were added to a full urn");
+        helper.assertTrue(stack.getCount() == 7, "Items were lost to a full urn");
+
+        urn.setItem(0, ItemStack.EMPTY);
+        ItemStack otherUrn = new ItemStack(LsBlocks.TINY_LOGINAR_URN.get());
+        helper.assertFalse(UrnHelper.tryAddItem(urn, otherUrn), "Urns should not store other urns");
+        helper.assertTrue(otherUrn.getCount() == 1, "Refused items were lost");
+        helper.succeed();
+    }
+
+    private static LoginarUrnBlockEntity placeTinyUrn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, LsBlocks.TINY_LOGINAR_URN.get());
+        return helper.getBlockEntity(pos, LoginarUrnBlockEntity.class);
+    }
+
+    private static void assertSlot(GameTestHelper helper, LoginarUrnBlockEntity urn, int slot, ItemStack expected) {
+        ItemStack actual = urn.getItem(slot);
+        helper.assertTrue(ItemStack.matches(actual, expected), "Slot " + slot + " has " + actual + ", expected " + expected);
     }
 
     private static void useOn(ServerPlayer player, FriendlyLoginar loginar, ItemStack stack) {
