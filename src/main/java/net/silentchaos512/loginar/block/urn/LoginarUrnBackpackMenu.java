@@ -44,11 +44,19 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
     }
 
     /**
+     * Writes the data read by the client-side constructor.
+     */
+    public static void writeClientData(RegistryFriendlyByteBuf buf, ItemStack urn, Inventory playerInventory) {
+        ItemStack.STREAM_CODEC.encode(buf, urn);
+        buf.writeVarInt(findInventorySlot(playerInventory, urn));
+    }
+
+    /**
      * Finds the slot in the player's inventory that holds this exact stack, not just an equal one.
      *
      * @return The slot, or -1 if the stack is not in the inventory
      */
-    public static int findInventorySlot(Inventory playerInventory, ItemStack stack) {
+    private static int findInventorySlot(Inventory playerInventory, ItemStack stack) {
         for (int i = 0; i < playerInventory.getContainerSize(); ++i) {
             if (playerInventory.getItem(i) == stack) {
                 return i;

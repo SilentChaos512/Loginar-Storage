@@ -1,7 +1,7 @@
 package net.silentchaos512.loginar.entity;
 
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -9,20 +9,18 @@ import net.silentchaos512.loginar.block.urn.LoginarUrnBlockItem;
 import net.silentchaos512.loginar.block.urn.UrnHelper;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
  * The loginar urns carried by a friendly loginar. Server-side only.
  */
-public class CarriedUrns {
+public class CarriedUrns extends SimpleContainer {
     /** How many urns a loginar can carry. */
     public static final int SIZE = 4;
 
     private static final String NBT_URNS = "CarriedUrns";
     private static final String NBT_LAST_USED = "LastUsedUrn";
 
-    private final NonNullList<ItemStack> urns = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private int lastUsedSlot = 0;
 
     /**
@@ -41,19 +39,30 @@ public class CarriedUrns {
         return blockEntityData != null && blockEntityData.copyTagWithoutId().contains("LootTable");
     }
 
-    /**
-     * Gets the actual stack in the slot, not a copy.
-     */
-    public ItemStack get(int slot) {
-        return slot >= 0 && slot < SIZE ? urns.get(slot) : ItemStack.EMPTY;
+    public CarriedUrns() {
+        super(SIZE);
     }
 
-    public boolean isEmpty() {
-        return urns.stream().allMatch(ItemStack::isEmpty);
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        super.setItem(slot, stack);
+        if (!stack.isEmpty()) {
+            setLastUsedSlot(slot);
+        }
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return canCarry(stack);
+    }
+
+    @Override
+    public int getMaxStackSize() {
+        return 1;
     }
 
     public boolean isFull() {
-        return urns.stream().noneMatch(ItemStack::isEmpty);
+        return getItems().stream().noneMatch(ItemStack::isEmpty);
     }
 
     /**
@@ -66,9 +75,8 @@ public class CarriedUrns {
             return false;
         }
         for (int i = 0; i < SIZE; ++i) {
-            if (urns.get(i).isEmpty()) {
-                urns.set(i, urn.copyWithCount(1));
-                lastUsedSlot = i;
+            if (getItem(i).isEmpty()) {
+                setItem(i, urn.copyWithCount(1));
                 return true;
             }
         }
@@ -81,15 +89,19 @@ public class CarriedUrns {
      * @return The slot, or -1 if there are no urns
      */
     public int getLastUsedSlot() {
-        if (!get(lastUsedSlot).isEmpty()) {
+        if (!getItem(lastUsedSlot).isEmpty()) {
             return lastUsedSlot;
         }
         for (int i = 0; i < SIZE; ++i) {
-            if (!urns.get(i).isEmpty()) {
+            if (!getItem(i).isEmpty()) {
                 return i;
             }
         }
         return -1;
+    }
+
+    public void setLastUsedSlot(int slot) {
+        lastUsedSlot = Math.clamp(slot, 0, SIZE - 1);
     }
 
     /**
@@ -98,7 +110,7 @@ public class CarriedUrns {
     public List<ItemStack> removeAll() {
         List<ItemStack> removed = new ArrayList<>();
         for (int i = 0; i < SIZE; ++i) {
-            ItemStack urn = urns.set(i, ItemStack.EMPTY);
+            ItemStack urn = removeItemNoUpdate(i);
             if (!urn.isEmpty()) {
                 removed.add(urn.copy());
             }
@@ -109,14 +121,14 @@ public class CarriedUrns {
 
     public void save(ValueOutput output) {
         if (!isEmpty()) {
-            UrnHelper.saveAllItems(output, NBT_URNS, urns, false);
+            UrnHelper.saveAllItems(output, NBT_URNS, getItems(), false);
             output.putInt(NBT_LAST_USED, getLastUsedSlot());
         }
     }
 
     public void load(ValueInput input) {
-        Collections.fill(urns, ItemStack.EMPTY);
-        UrnHelper.loadAllItems(input, NBT_URNS, urns);
-        lastUsedSlot = input.getIntOr(NBT_LAST_USED, 0);
+        clearContent();
+        UrnHelper.loadAllItems(input, NBT_URNS, getItems());
+        setLastUsedSlot(input.getIntOr(NBT_LAST_USED, 0));
     }
 }

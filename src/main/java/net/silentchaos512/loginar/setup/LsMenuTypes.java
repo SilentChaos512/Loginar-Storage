@@ -11,6 +11,7 @@ import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBackpackMenu;
 import net.silentchaos512.loginar.block.urn.LoginarUrnMenu;
 import net.silentchaos512.loginar.block.urn.LoginarUrnSwapperMenu;
+import net.silentchaos512.loginar.entity.CarriedUrnsMenu;
 import net.silentchaos512.loginar.item.*;
 import net.silentchaos512.loginar.item.container.ContainerItemMenu;
 
@@ -28,6 +29,10 @@ public class LsMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<LoginarUrnSwapperMenu>> LOGINAR_URN_SWAPPER = register(
             "loginar_urn_swapper",
             LoginarUrnSwapperMenu::new
+    );
+    public static final DeferredHolder<MenuType<?>, MenuType<CarriedUrnsMenu>> CARRIED_URNS = register(
+            "carried_urns",
+            (windowId, inv, data) -> new CarriedUrnsMenu(windowId, inv)
     );
 
     public static final DeferredHolder<MenuType<?>, MenuType<ContainerItemMenu>> LUNCH_BOX = register(

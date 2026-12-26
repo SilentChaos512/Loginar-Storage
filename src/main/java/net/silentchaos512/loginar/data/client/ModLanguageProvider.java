@@ -41,6 +41,7 @@ public class ModLanguageProvider extends LanguageProvider {
         addBlock(LsBlocks.FIRE_FLOWER, "Fire Flower");
 
         // Containers
+        add("container", "carried_urns", "%s's Urns");
         add("container", "loginar_urn", "Loginar Urn");
         add("container", "lunch_box", "Lunch Box");
         add("container", "potion_pouch", "Potion Pouch");
@@ -110,6 +111,7 @@ public class ModLanguageProvider extends LanguageProvider {
 
         // Misc
         add("misc", "carriedUrns.full", "This loginar can't carry any more urns");
+        add("misc", "carriedUrns.open", "Open");
         add("misc", "carriedUrns.unopened", "Loginars can't carry urns that have never been opened");
         add("misc", "not_implemented", "Not Implemented! This feature does not work yet. :(");
         add("misc", "swapper.cannotStore", "Cannot store %s in a loginar urn");

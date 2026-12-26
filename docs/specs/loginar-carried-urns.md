@@ -2,7 +2,7 @@
 
 First release of the loginar storage helper. Target: **26.4-1.9.0** on `master`, then a port to 1.21.1.
 
-Status: design settled. Build order steps 1 (without `extract`) and 2 are implemented.
+Status: design settled. Build order steps 1 (without `extract`), 2 and 3 are implemented.
 
 ## 1. Summary
 
@@ -137,7 +137,7 @@ Opened by sneaking and right-clicking with an empty hand.
 - Urns with an unopened loot table (the `???????` dungeon urns) are refused, both here and by right-click. Their contents have not been generated, and must be opened as a block first.
 - **Open** shows the existing urn inventory screen for that urn. No Backpack upgrade is needed.
 
-Layout: 176 x 148, slots at x = 44, 68, 92, 116 and y = 20, buttons at y = 40, player inventory at y = 66, hotbar at y = 124. New texture: `textures/gui/carried_urns.png`.
+Layout: 176 x 148, slots at x = 26, 62, 98, 134 and y = 20, 32 x 14 buttons centered below them at y = 38, player inventory at y = 66, hotbar at y = 124. New texture: `textures/gui/carried_urns.png`.
 
 The screen closes if the loginar dies, unloads, stops being owned by the player, or is more than 8 blocks away. The opened urn's screen also closes if that urn is no longer in that slot.
 
@@ -209,7 +209,7 @@ static int extract(NonNullList<ItemStack> slots, ItemStack template, int max)
 
 ### Menus
 
-- `CarriedUrnsMenu` is a new entry in `LsMenuTypes`. It sends the entity ID through `ExtraDataMenuProvider`, and the client side uses a plain four-slot container.
+- `CarriedUrnsMenu` is a new entry in `LsMenuTypes`. The client side uses a plain four-slot container, so no extra data is sent.
 - **Open** uses `clickMenuButton` with IDs 0 to 3, so no new network payload is needed. The server checks the ID and the slot.
 - `CarriedUrnMenu` reuses the `LOGINAR_URN_BACKPACK` menu type and screen, so it needs no client code. The urn is not in the player's inventory, so its slot is sent as -1. `stillValid` checks that the loginar is alive, owned by the player and within 8 blocks, and that the slot still holds the same `ItemStack` instance.
 

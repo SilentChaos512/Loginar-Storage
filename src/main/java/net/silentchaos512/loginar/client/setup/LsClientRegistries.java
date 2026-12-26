@@ -11,6 +11,7 @@ import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBackpackScreen;
 import net.silentchaos512.loginar.block.urn.LoginarUrnScreen;
 import net.silentchaos512.loginar.block.urn.LoginarUrnSwapperScreen;
+import net.silentchaos512.loginar.client.CarriedUrnsScreen;
 import net.silentchaos512.loginar.client.color.item.NextPotionInPouch;
 import net.silentchaos512.loginar.client.color.item.UrnClayColor;
 import net.silentchaos512.loginar.client.color.item.UrnGemColor;
@@ -35,6 +36,7 @@ public final class LsClientRegistries {
         MENU_SCREENS.registerScreen(LsMenuTypes.LOGINAR_URN, LoginarUrnScreen::new);
         MENU_SCREENS.registerScreen(LsMenuTypes.LOGINAR_URN_BACKPACK, LoginarUrnBackpackScreen::new);
         MENU_SCREENS.registerScreen(LsMenuTypes.LOGINAR_URN_SWAPPER, LoginarUrnSwapperScreen::new);
+        MENU_SCREENS.registerScreen(LsMenuTypes.CARRIED_URNS, CarriedUrnsScreen::new);
         MENU_SCREENS.registerScreen(LsMenuTypes.LUNCH_BOX, ContainerItemScreen::new);
         MENU_SCREENS.registerScreen(LsMenuTypes.POTION_POUCH, ContainerItemScreen::new);
         MENU_SCREENS.registerScreen(LsMenuTypes.GEM_BAG, ContainerItemScreen::new);

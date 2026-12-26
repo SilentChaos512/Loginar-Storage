@@ -48,7 +48,9 @@ import net.silentchaos512.loginar.block.urn.LoginarUrnBackpackMenu;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBlockEntity;
 import net.silentchaos512.loginar.block.urn.UrnHelper;
 import net.silentchaos512.loginar.compat.SgearCompat;
+import net.silentchaos512.loginar.entity.CarriedUrnMenu;
 import net.silentchaos512.loginar.entity.CarriedUrns;
+import net.silentchaos512.loginar.entity.CarriedUrnsMenu;
 import net.silentchaos512.loginar.entity.FriendlyLoginar;
 import net.silentchaos512.loginar.item.LoginarArmorMaterial;
 import net.silentchaos512.loginar.setup.LsBlocks;
@@ -102,6 +104,9 @@ public final class LsGameTests {
         FUNCTIONS.register("carried_urn_adding", () -> LsGameTests::carriedUrnAdding);
         FUNCTIONS.register("carried_urn_save_load", () -> LsGameTests::carriedUrnSaveLoad);
         FUNCTIONS.register("carried_urn_death_drops", () -> LsGameTests::carriedUrnDeathDrops);
+        FUNCTIONS.register("carried_urns_menu", () -> LsGameTests::carriedUrnsMenu);
+        FUNCTIONS.register("carried_urn_menu_contents", () -> LsGameTests::carriedUrnMenuContents);
+        FUNCTIONS.register("carried_urn_menu_validity", () -> LsGameTests::carriedUrnMenuValidity);
         if (SgearCompat.isLoaded()) {
             SgearGameTests.register(FUNCTIONS);
         }
@@ -482,7 +487,7 @@ public final class LsGameTests {
             owner.setItemInHand(InteractionHand.MAIN_HAND, filledUrn(UrnTypes.SMALL, i + 1));
             loginar.mobInteract(owner, InteractionHand.MAIN_HAND);
             helper.assertTrue(owner.getMainHandItem().isEmpty(), "Urn " + i + " was not taken from the player");
-            helper.assertTrue(ItemStack.matches(loginar.getCarriedUrns().get(i), filledUrn(UrnTypes.SMALL, i + 1)), "Urn " + i + " was not added intact");
+            helper.assertTrue(ItemStack.matches(loginar.getCarriedUrns().getItem(i), filledUrn(UrnTypes.SMALL, i + 1)), "Urn " + i + " was not added intact");
             helper.assertTrue(loginar.getCarriedUrns().getLastUsedSlot() == i, "The added urn should be the last used");
         }
         owner.setItemInHand(InteractionHand.MAIN_HAND, urn);
@@ -508,9 +513,9 @@ public final class LsGameTests {
         loginar.getCarriedUrns().add(second);
 
         FriendlyLoginar loaded = copyThroughSave(helper, loginar);
-        helper.assertTrue(ItemStack.matches(loaded.getCarriedUrns().get(0), first), "First urn changed");
-        helper.assertTrue(ItemStack.matches(loaded.getCarriedUrns().get(1), second), "Second urn changed");
-        helper.assertTrue(loaded.getCarriedUrns().get(2).isEmpty(), "Extra urn appeared");
+        helper.assertTrue(ItemStack.matches(loaded.getCarriedUrns().getItem(0), first), "First urn changed");
+        helper.assertTrue(ItemStack.matches(loaded.getCarriedUrns().getItem(1), second), "Second urn changed");
+        helper.assertTrue(loaded.getCarriedUrns().getItem(2).isEmpty(), "Extra urn appeared");
         helper.assertTrue(loaded.getCarriedUrns().getLastUsedSlot() == 1, "Last used slot was not saved");
 
         // Same as a loginar from before urns could be carried
@@ -536,7 +541,7 @@ public final class LsGameTests {
         ItemStack second = filledUrn(UrnTypes.TINY, 5);
         loginar.getCarriedUrns().add(first);
         loginar.getCarriedUrns().add(second);
-        ItemStack original = loginar.getCarriedUrns().get(0);
+        ItemStack original = loginar.getCarriedUrns().getItem(0);
         // A control, to show that the lava does destroy items
         ItemEntity control = helper.spawnItem(Items.DIRT, new Vec3(3.5, 3, 1.5));
 
@@ -551,6 +556,108 @@ public final class LsGameTests {
             helper.assertTrue(drops.stream().noneMatch(s -> s == original), "Dropped urns should be copies");
             helper.succeed();
         });
+    }
+
+    private static void carriedUrnsMenu(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+        CarriedUrns urns = loginar.getCarriedUrns();
+        CarriedUrnsMenu menu = new CarriedUrnsMenu(1, owner.getInventory(), loginar);
+        ItemStack urn = filledUrn(UrnTypes.SMALL, 11);
+        ItemStack unopened = new ItemStack(LsBlocks.TINY_LOGINAR_URN.get());
+        unopened.set(DataComponents.CONTAINER_LOOT, new SeededContainerLoot(Const.CHESTS_LOGINAR_DUNGEON, 0));
+        owner.getInventory().setItem(9, urn.copy());
+        owner.getInventory().setItem(10, unopened);
+        owner.getInventory().setItem(11, new ItemStack(Items.DIRT, 64));
+        final int inventory = CarriedUrns.SIZE;
+
+        // Only urns can go in, by shift-clicking or placing
+        for (int i = 0; i < 3; ++i) {
+            menu.clicked(inventory + i, 0, ContainerInput.QUICK_MOVE, owner);
+        }
+        helper.assertTrue(ItemStack.matches(urns.getItem(0), urn), "Urn was not moved to the loginar intact");
+        helper.assertTrue(owner.getInventory().getItem(9).isEmpty(), "Urn was duplicated");
+        helper.assertTrue(urns.getItem(1).isEmpty(), "Loginar took something it should not carry");
+        menu.clicked(inventory + 2, 0, ContainerInput.PICKUP, owner);
+        menu.clicked(1, 0, ContainerInput.PICKUP, owner);
+        helper.assertTrue(urns.getItem(1).isEmpty() && menu.getCarried().getCount() == 64, "Dirt was placed in an urn slot");
+        menu.clicked(inventory + 2, 0, ContainerInput.PICKUP, owner);
+
+        // Move between slots, then take it back
+        menu.clicked(0, 0, ContainerInput.PICKUP, owner);
+        helper.assertTrue(urns.isEmpty() && urns.getLastUsedSlot() == -1, "Urn was not picked up");
+        menu.clicked(3, 0, ContainerInput.PICKUP, owner);
+        helper.assertTrue(ItemStack.matches(urns.getItem(3), urn) && urns.getLastUsedSlot() == 3, "Urn was not placed in the last slot");
+        helper.assertTrue(menu.canOpenUrn(3), "Should be able to open the urn");
+        for (int slot : new int[]{-1, 0, CarriedUrns.SIZE, inventory + 2}) {
+            helper.assertFalse(menu.canOpenUrn(slot) || menu.clickMenuButton(owner, slot), "Should not be able to open slot " + slot);
+        }
+        menu.clicked(3, 0, ContainerInput.QUICK_MOVE, owner);
+        helper.assertTrue(urns.isEmpty(), "Urn was not taken back");
+        int found = 0;
+        for (ItemStack stack : owner.getInventory()) {
+            found += ItemStack.matches(stack, urn) ? 1 : 0;
+        }
+        helper.assertTrue(found == 1, "Player should have one intact urn, found " + found);
+        owner.discard();
+        helper.succeed();
+    }
+
+    private static void carriedUrnMenuContents(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+        loginar.getCarriedUrns().add(filledUrn(UrnTypes.TINY, 11));
+        owner.getInventory().setItem(9, new ItemStack(Items.DIRT, 64));
+        CarriedUrnMenu menu = new CarriedUrnMenu(1, owner.getInventory(), loginar, 0);
+
+        menu.clicked(TINY_URN_SIZE, 0, ContainerInput.QUICK_MOVE, owner);
+        menu.clicked(TINY_URN_SIZE - 1, 0, ContainerInput.PICKUP, owner);
+        var items = UrnHelper.getItemsMutableCopy(loginar.getCarriedUrns().getItem(0));
+        helper.assertTrue(ItemStack.matches(items.getFirst(), new ItemStack(Items.DIRT, 64)), "Dirt was not stored in the carried urn");
+        helper.assertTrue(items.getLast().isEmpty(), "Cobblestone was not removed from the carried urn");
+        helper.assertTrue(ItemStack.matches(menu.getCarried(), new ItemStack(Items.COBBLESTONE, 11)), "Cobblestone was lost");
+        helper.assertTrue(owner.getInventory().getItem(9).isEmpty(), "Dirt was duplicated");
+        owner.discard();
+        helper.succeed();
+    }
+
+    private static void carriedUrnMenuValidity(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        ServerPlayer stranger = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+        loginar.getCarriedUrns().add(filledUrn(UrnTypes.TINY, 11));
+        CarriedUrnsMenu urnsMenu = new CarriedUrnsMenu(1, owner.getInventory(), loginar);
+        CarriedUrnMenu urnMenu = new CarriedUrnMenu(2, owner.getInventory(), loginar, 0);
+        helper.assertTrue(urnsMenu.stillValid(owner) && urnMenu.stillValid(owner), "Menus should be valid at first");
+        helper.assertFalse(urnsMenu.stillValid(stranger) || urnMenu.stillValid(stranger), "Only the owner should be able to use the menus");
+
+        Vec3 pos = owner.position();
+        owner.setPos(pos.add(0, 20, 0));
+        helper.assertFalse(urnsMenu.stillValid(owner) || urnMenu.stillValid(owner), "Menus should close when too far away");
+        owner.setPos(pos);
+
+        ItemStack urn = loginar.getCarriedUrns().getItem(0);
+        loginar.getCarriedUrns().setItem(0, urn.copy());
+        helper.assertTrue(urnsMenu.stillValid(owner), "The urns menu does not depend on a certain urn");
+        helper.assertFalse(urnMenu.stillValid(owner), "The urn's menu should close when the urn is replaced");
+        loginar.getCarriedUrns().setItem(0, urn);
+        helper.assertTrue(urnMenu.stillValid(owner), "Menu should be valid with the original urn");
+
+        loginar.kill(helper.getLevel());
+        helper.assertFalse(urnsMenu.stillValid(owner) || urnMenu.stillValid(owner), "Menus should close when the loginar dies");
+        owner.discard();
+        stranger.discard();
+        helper.succeed();
+    }
+
+    private static ServerPlayer makeOwnerNear(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(helper.absoluteVec(new Vec3(1.5, 1, 0.5)));
+        return player;
     }
 
     /** An urn with items, colors, and an upgrade. */

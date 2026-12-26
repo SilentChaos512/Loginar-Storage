@@ -6,6 +6,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -13,6 +14,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -44,6 +46,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.silentchaos512.loginar.block.LoginarEggBlock;
+import net.silentchaos512.loginar.block.urn.LoginarUrnBackpackMenu;
 import net.silentchaos512.loginar.block.urn.UrnHelper;
 import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarBegGoal;
@@ -54,6 +57,7 @@ import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsSounds;
 import net.silentchaos512.loginar.setup.LsTags;
+import net.silentchaos512.loginar.util.ExtraDataMenuProvider;
 import net.silentchaos512.loginar.util.TextUtil;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,6 +72,9 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
 
     /** How unwilling loginars are to enter water, unless they can walk on it. */
     public static final float WATER_PATHFINDING_MALUS = -1.0F;
+
+    /** How close the owner must stay to use the screens for carried urns. */
+    private static final double URN_MENU_RANGE = 8.0;
 
     private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
     private final LoginarAnimationTracker animationTracker = new LoginarAnimationTracker();
@@ -418,6 +425,36 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         return true;
     }
 
+    /**
+     * Whether the player can use the screens for this loginar's urns.
+     */
+    public boolean canAccessUrns(Player player) {
+        return this.isAlive() && !this.isBaby() && this.isOwnedBy(player) && this.distanceToSqr(player) <= URN_MENU_RANGE * URN_MENU_RANGE;
+    }
+
+    private void openCarriedUrnsMenu(Player player) {
+        player.openMenu(new SimpleMenuProvider(
+                (id, inventory, p) -> new CarriedUrnsMenu(id, inventory, this),
+                TextUtil.translate("container", "carried_urns", this.getDisplayName())
+        ));
+    }
+
+    /**
+     * Opens the contents of a carried urn. Does nothing if the slot is empty.
+     */
+    public void openCarriedUrn(ServerPlayer player, int slot) {
+        ItemStack urn = carriedUrns.getItem(slot);
+        if (urn.isEmpty()) {
+            return;
+        }
+        carriedUrns.setLastUsedSlot(slot);
+        player.openMenu(new ExtraDataMenuProvider(
+                new SimpleMenuProvider((id, inventory, p) -> new CarriedUrnMenu(id, inventory, this, slot), urn.getHoverName()),
+                buf -> LoginarUrnBackpackMenu.writeClientData(buf, urn, player.getInventory())
+        ));
+        this.level().playSound(null, this, LsSounds.URN_OPEN.get(), this.getSoundSource(), 0.5f, this.random.nextFloat() * 0.1f + 0.9f);
+    }
+
     private boolean tryDyeArmor(Player player, ItemStack stack) {
         DyeColor dye = stack.get(DataComponents.DYE);
         ItemStack armor = this.getBodyArmorItem();
@@ -452,6 +489,9 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         if (!this.level().isClientSide() || this.isBaby() && this.isFood(heldItem)) {
             if (this.isTame()) {
                 if (this.isOwnedBy(player) && this.tryAddUrn(player, hand, heldItem)) {
+                    return InteractionResult.SUCCESS;
+                } else if (hand == InteractionHand.MAIN_HAND && heldItem.isEmpty() && player.isSecondaryUseActive() && this.canAccessUrns(player)) {
+                    this.openCarriedUrnsMenu(player);
                     return InteractionResult.SUCCESS;
                 } else if (this.isFood(heldItem) && this.getHealth() < this.getMaxHealth()) {
                     this.heal(4.0f);
