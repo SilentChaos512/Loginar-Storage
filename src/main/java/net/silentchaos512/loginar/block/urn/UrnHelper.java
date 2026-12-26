@@ -15,7 +15,6 @@ import net.silentchaos512.loginar.setup.LsTags;
 import net.silentchaos512.loginar.setup.UrnTypes;
 import net.silentchaos512.loginar.util.ItemStackUtil;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
 
@@ -103,37 +102,46 @@ public final class UrnHelper {
         setGemColor(stack, new Color(color));
     }
 
+    /**
+     * Adds as much of the stack as will fit to a placed urn. Shrinks the given stack by the amount added.
+     *
+     * @return True if anything was added
+     */
     public static boolean tryAddItem(LoginarUrnBlockEntity urn, ItemStack item) {
-        if (!UrnHelper.canUrnStore(item)) {
-            return false;
+        return insert(urn.getItems(), item) > 0;
+    }
+
+    /**
+     * Adds as much of the stack as will fit to a list of urn slots. Fills matching stacks first, then empty slots.
+     * Shrinks the given stack by the amount added.
+     *
+     * @return The number of items added
+     */
+    public static int insert(NonNullList<ItemStack> slots, ItemStack stack) {
+        if (stack.isEmpty() || !canUrnStore(stack)) {
+            return 0;
         }
 
-        List<ItemStack> list = urn.getItems();
+        final int initialCount = stack.getCount();
 
-        for (int slot = 0; slot < list.size(); ++slot) {
-            ItemStack stackInSlot = list.get(slot);
-            if (!stackInSlot.isEmpty() && !ItemStack.isSameItemSameComponents(item, stackInSlot)) {
-                continue;
-            }
-
-            if (!stackInSlot.isEmpty()) {
-                int amountCanFit = Math.min(item.getCount(), stackInSlot.getMaxStackSize() - stackInSlot.getCount());
-                if (amountCanFit <= 0) {
-                    continue;
+        for (int i = 0; i < slots.size() && !stack.isEmpty(); ++i) {
+            ItemStack stackInSlot = slots.get(i);
+            if (ItemStack.isSameItemSameComponents(stack, stackInSlot)) {
+                int amount = Math.min(stack.getCount(), stackInSlot.getMaxStackSize() - stackInSlot.getCount());
+                if (amount > 0) {
+                    stackInSlot.grow(amount);
+                    stack.shrink(amount);
                 }
-                stackInSlot.setCount(stackInSlot.getCount() + amountCanFit);
-                item.setCount(item.getCount() - amountCanFit);
-
-                list.set(slot, stackInSlot);
-            } else {
-                list.set(slot, item.copy());
-                item.setCount(0);
             }
-
-            return true;
         }
 
-        return false;
+        for (int i = 0; i < slots.size() && !stack.isEmpty(); ++i) {
+            if (slots.get(i).isEmpty()) {
+                slots.set(i, stack.split(stack.getMaxStackSize()));
+            }
+        }
+
+        return initialCount - stack.getCount();
     }
 
     public static boolean tryAddUpgrade(ItemStack urn, ItemStack upgrade) {
