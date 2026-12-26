@@ -14,24 +14,57 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
     private final ItemStack item;
     private final int inventorySize;
     private final int containerRows;
-    int urnSlot = -1;
+    /** Where the open urn is in the player's inventory, or -1 if it is not there. */
+    private final int urnInventorySlot;
+    /** The menu slot that holds the open urn, or -1 if it is not in any (offhand). */
+    private final int urnSlot;
 
     public LoginarUrnBackpackMenu(int windowId, Inventory playerInventory, RegistryFriendlyByteBuf data) {
-        this(windowId, playerInventory, ItemStack.STREAM_CODEC.decode(data));
+        this(windowId, playerInventory, ItemStack.STREAM_CODEC.decode(data), data.readVarInt());
     }
 
     public LoginarUrnBackpackMenu(int windowId, Inventory playerInventory, ItemStack itemIn) {
+        this(windowId, playerInventory, itemIn, findInventorySlot(playerInventory, itemIn));
+    }
+
+    private LoginarUrnBackpackMenu(int windowId, Inventory playerInventory, ItemStack itemIn, int urnInventorySlot) {
         super(LsMenuTypes.LOGINAR_URN_BACKPACK.get(), windowId, getUrnTypeFromItem(itemIn));
         this.item = itemIn;
         var size = urnType().totalInventorySize();
         var rowSize = urnType().size().width();
         this.inventorySize = size;
         this.containerRows = size / rowSize;
+        this.urnInventorySlot = urnInventorySlot;
+        this.urnSlot = getMenuSlot(urnInventorySlot);
         int xOffsetPlayerInventory = urnType().renderInfo().playerInventoryXOffset();
         int yOffsetPlayerInventory = (containerRows - 4) * 18 + urnType().renderInfo().playerInventoryYOffset();
 
         addUrnInventorySlots(rowSize, this.containerRows, (slot, x, y) -> new BackpackSlot(this.item, this.inventorySize, slot, x, y));
         addPlayerInventorySlots(playerInventory, xOffsetPlayerInventory, yOffsetPlayerInventory);
+    }
+
+    /**
+     * Finds the slot in the player's inventory that holds this exact stack, not just an equal one.
+     *
+     * @return The slot, or -1 if the stack is not in the inventory
+     */
+    public static int findInventorySlot(Inventory playerInventory, ItemStack stack) {
+        for (int i = 0; i < playerInventory.getContainerSize(); ++i) {
+            if (playerInventory.getItem(i) == stack) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private int getMenuSlot(int playerInventorySlot) {
+        if (playerInventorySlot < 0 || playerInventorySlot >= Inventory.INVENTORY_SIZE) {
+            return -1;
+        }
+        // The hotbar comes first in the player's inventory, but last in the menu
+        int hotbarSize = Inventory.getSelectionSize();
+        int offset = playerInventorySlot < hotbarSize ? Inventory.INVENTORY_SIZE - hotbarSize : -hotbarSize;
+        return this.inventorySize + playerInventorySlot + offset;
     }
 
     public int getRowCount() {return this.containerRows; }
@@ -90,17 +123,15 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
             return false;
         }
 
-        // Hotbar swapping via number keys
+        // Swapping via number keys or the offhand key. The button is a slot in the player's inventory.
         if (clickType == ContainerInput.SWAP) {
-            int hotbarId = this.inventorySize + 27 + button;
             // Block swapping with container
-            if (urnSlot == hotbarId) {
+            if (button == urnInventorySlot) {
                 return false;
             }
 
-            Slot hotbarSlot = getSlot(hotbarId);
             if (slotId <= this.inventorySize - 1) {
-                return UrnHelper.canUrnStore(slot.getItem()) && UrnHelper.canUrnStore(hotbarSlot.getItem());
+                return UrnHelper.canUrnStore(slot.getItem()) && UrnHelper.canUrnStore(player.getInventory().getItem(button));
             }
         }
 
@@ -109,7 +140,9 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        // The menu writes to this exact stack, so if the urn has been moved, any items added to it would be lost
+        return player.level().isClientSide()
+                || !this.item.isEmpty() && this.urnInventorySlot >= 0 && player.getInventory().getItem(this.urnInventorySlot) == this.item;
     }
 
     public static class BackpackSlot extends ComponentContainerSlot {
