@@ -2,7 +2,7 @@
 
 First release of the loginar storage helper. Target: **26.4-1.9.0** on `master`, then a port to 1.21.1.
 
-Status: design settled. Build order steps 1 (without `extract`), 2, 3 and 4 are implemented.
+Status: design settled. Build order steps 1 to 5 are implemented.
 
 ## 1. Summary
 
@@ -54,7 +54,7 @@ All of these require the owner, a tamed adult loginar and the **main hand**. The
 
 **Grace period.** Depositing a whole stack empties the player's hand, so the next click of a quick double-click, or of holding the button down, would make the loginar sit. For 10 ticks after a deposit or withdrawal, clicks that would reach rows 4 to 6 are ignored. Each ignored click restarts the timer, because holding right-click repeats faster than that.
 
-Leads and name tags are expected to be handled by the game before `mobInteract`, and shears by `Mob`. Confirm the order when implementing. Section 4 keeps the loginar from presenting for any of them.
+The game handles leads, name tags and shears before `mobInteract`, unless they have nothing to do. Section 4 keeps the loginar from presenting for any of them.
 
 ## 4. Presenting
 
@@ -90,7 +90,7 @@ Ties go to the lowest slot. The choice is made again after every deposit or with
 ### Behavior
 
 - Works while sitting. The loginar stays seated.
-- While presenting, or while its owner has its urn screen open, the loginar stops walking and looks at the owner. Following and wandering resume afterward.
+- While presenting, or while its owner has its urn screen open, the loginar stops walking and looks at the owner. Following and wandering resume afterward. It keeps moving if it is in water, which hurts it.
 - Presenting replaces begging when both apply.
 - The server decides all of this. A click uses the item actually held at that moment, not a remembered match.
 
@@ -112,6 +112,8 @@ Moves up to one full stack of the item per click:
 4. Never drop items on the ground. Items that do not fit stay in the urn.
 
 The player must be holding at least one of the item. With an empty hand, they use the screen.
+
+Neither works while the player has a menu open, since an open urn menu must not have its contents changed. Depositing a whole stack does not count as using up the item, so supplier urns do not refill the hand.
 
 ### Feedback
 
@@ -244,6 +246,8 @@ Game tests, added next to `LsGameTests`:
 | `carried_urn_presenting_food` | Hurt loginar heals; healthy loginar deposits stored coal; breeds if coal is not stored |
 | `carried_urn_deposit` | Spreads to matching urns only, and the remainder stays in hand |
 | `carried_urn_withdraw` | Tops up the hand, then the inventory; a full inventory loses nothing |
+| `carried_urn_deposit_ignores_supplier` | A supplier urn does not refill the hand after a deposit |
+| `carried_urn_holds_still` | Stops walking while presenting or while a screen is open |
 | `carried_urn_grace_period` | Clicking again after a deposit does not make it sit |
 | `carried_urn_save_load` | Contents, colors, upgrades and last used slot survive |
 | `carried_urn_death_drops` | Drops every urn intact, once, and they survive lava |
@@ -293,7 +297,4 @@ The spec was written without the Minecraft 26.4 sources. Checked since then:
 - Name tags and spawn eggs are handled before `mobInteract`.
 - `dropEquipment` runs even when mob loot is disabled.
 - `setPermanentlyInvulnerable` and `setUnlimitedLifetime` keep a dropped item safe in lava. A game test covers this.
-
-Still to confirm:
-
-- The order for leads and shears
+- Leads and shears are also handled before `mobInteract`. Shears reach it if there is no armor or leash to remove, so `loginars_ignore` is needed.

@@ -1,6 +1,7 @@
 package net.silentchaos512.loginar.entity;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -44,6 +46,8 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.silentchaos512.loginar.block.LoginarEggBlock;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBackpackMenu;
@@ -52,6 +56,7 @@ import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarBegGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFloatInWaterGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFollowOwnerGoal;
+import net.silentchaos512.loginar.entity.ai.goal.LoginarPresentUrnGoal;
 import net.silentchaos512.loginar.setup.LsBlocks;
 import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
@@ -71,16 +76,30 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     private static final EntityDataAccessor<Boolean> DATA_BEGGING = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BOOLEAN);
     /** The type and colors of the urn on the loginar's head. Never includes the contents. */
     private static final EntityDataAccessor<ItemStack> DATA_VISIBLE_URN = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.ITEM_STACK);
+    /** Whether the loginar is holding up an urn for its owner. */
+    private static final EntityDataAccessor<Boolean> DATA_PRESENTING = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BOOLEAN);
 
     /** How unwilling loginars are to enter water, unless they can walk on it. */
     public static final float WATER_PATHFINDING_MALUS = -1.0F;
 
     /** How close the owner must stay to use the screens for carried urns. */
     private static final double URN_MENU_RANGE = 8.0;
+    /** How close the owner must be for the loginar to hold up an urn. */
+    private static final double PRESENT_RANGE = 5.0;
+    /** How far from the loginar the owner's aim can be, in blocks. */
+    private static final double PRESENT_AIM_MARGIN = 0.3;
+    /** Ticks to keep holding up an urn after the owner looks away. */
+    private static final int PRESENT_LOOK_AWAY_TICKS = 10;
+    /** Ticks to ignore other clicks after moving items, so clicking too many times does not make the loginar sit. */
+    private static final int URN_GRACE_TICKS = 10;
 
     private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
     private final LoginarAnimationTracker animationTracker = new LoginarAnimationTracker();
     private final CarriedUrns carriedUrns = new CarriedUrns();
+    /** The carried urn being held up for the owner, or -1. Server-side only. */
+    private int presentedSlot = -1;
+    private int lookAwayTicks;
+    private int urnGraceEnd;
 
     public FriendlyLoginar(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -95,6 +114,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         this.goalSelector.addGoal(1, new LoginarFloatInWaterGoal(this));
         this.goalSelector.addGoal(1, new TamableAnimalPanicGoal(1.5, DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES));
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
+        this.goalSelector.addGoal(3, new LoginarPresentUrnGoal(this));
         this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.0, true));
         this.goalSelector.addGoal(6, new LoginarFollowOwnerGoal(this, 1.0, 10.0f, 2.0f));
         this.goalSelector.addGoal(7, new BreedGoal(this, 1.0));
@@ -114,6 +134,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         entityData.define(DATA_EAT_COUNTER, (byte) 0);
         entityData.define(DATA_BEGGING, false);
         entityData.define(DATA_VISIBLE_URN, ItemStack.EMPTY);
+        entityData.define(DATA_PRESENTING, false);
     }
 
     @Override
@@ -142,11 +163,86 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     }
 
     private void updateVisibleUrn() {
-        ItemStack urn = carriedUrns.getVisibleUrn();
+        ItemStack urn = presentedSlot >= 0 ? carriedUrns.getItem(presentedSlot) : carriedUrns.getVisibleUrn();
         // Item stacks are always sent when set, even if nothing changed
         if (!CarriedUrns.hasSameAppearance(urn, this.getVisibleUrn())) {
             this.entityData.set(DATA_VISIBLE_URN, CarriedUrns.copyAppearance(urn));
         }
+    }
+
+    public boolean isPresentingUrn() {
+        return this.entityData.get(DATA_PRESENTING);
+    }
+
+    private void setPresentedSlot(int slot) {
+        presentedSlot = slot;
+        this.entityData.set(DATA_PRESENTING, slot >= 0);
+    }
+
+    /**
+     * Decides whether to hold up an urn for the owner, and which one.
+     */
+    private void updatePresentedUrn() {
+        int slot = -1;
+        if (!carriedUrns.isEmpty() && this.getOwner() instanceof Player owner && owner.level() == this.level()) {
+            int match = findUrnToPresent(owner);
+            if (match >= 0) {
+                if (isLookedAtBy(owner)) {
+                    lookAwayTicks = 0;
+                    slot = match;
+                } else if (this.isPresentingUrn() && ++lookAwayTicks <= PRESENT_LOOK_AWAY_TICKS) {
+                    slot = match;
+                }
+            }
+        }
+        setPresentedSlot(slot);
+    }
+
+    /**
+     * Finds the urn that matches the item the owner is holding.
+     *
+     * @return The slot, or -1 if the loginar should not hold up an urn
+     */
+    private int findUrnToPresent(Player owner) {
+        ItemStack stack = owner.getMainHandItem();
+        if (stack.isEmpty() || !this.isAlive() || !this.isTame() || this.isBaby() || this.getTarget() != null || !owner.isAlive() || owner.isSpectator()) {
+            return -1;
+        }
+        if (!UrnHelper.canUrnStore(stack) || stack.is(LsTags.Items.LOGINARS_IGNORE)) {
+            return -1;
+        }
+        // Healing comes first
+        if (this.isFood(stack) && this.getHealth() < this.getMaxHealth()) {
+            return -1;
+        }
+        return carriedUrns.findMatch(stack);
+    }
+
+    private boolean isLookedAtBy(Player player) {
+        if (this.distanceToSqr(player) > PRESENT_RANGE * PRESENT_RANGE) {
+            return false;
+        }
+        AABB target = this.getBoundingBox().inflate(PRESENT_AIM_MARGIN);
+        Vec3 eyes = player.getEyePosition();
+        // The eyes are farther away than the feet, so look a little past the maximum range
+        Vec3 end = eyes.add(player.getLookAngle().scale(PRESENT_RANGE + player.getEyeHeight()));
+        return (target.contains(eyes) || target.clip(eyes, end).isPresent()) && player.hasLineOfSight(this);
+    }
+
+    /**
+     * Whether the loginar should hold still for its owner, either to hold up an urn or because the owner is looking
+     * through its urns. Server-side only.
+     */
+    public boolean isAttendingToOwner() {
+        if (this.getTarget() != null || this.isInWater()) {
+            return false;
+        }
+        return this.isPresentingUrn() || this.getOwner() instanceof Player owner && isViewingUrns(owner);
+    }
+
+    private boolean isViewingUrns(Player player) {
+        return player.containerMenu instanceof CarriedUrnsMenu urnsMenu && urnsMenu.isFor(this)
+                || player.containerMenu instanceof CarriedUrnMenu urnMenu && urnMenu.isFor(this);
     }
 
     public LoginarPersonality getPersonality() {
@@ -199,12 +295,15 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        this.updatePresentedUrn();
         LoginarAntennaState state;
         if (this.getHealth() <= this.getMaxHealth() * LoginarAntennaState.LOW_HEALTH_FRACTION) {
             // Low health takes priority, so owners can see their loginar is in trouble mid-fight
             state = LoginarAntennaState.FRIENDLY_HURT;
         } else if (this.getTarget() != null) {
             state = LoginarAntennaState.FRIENDLY_COMBAT;
+        } else if (this.isPresentingUrn()) {
+            state = LoginarAntennaState.FRIENDLY_PRESENTING;
         } else if (this.isBegging()) {
             state = LoginarAntennaState.FRIENDLY_BEGGING;
         } else {
@@ -219,8 +318,12 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         super.tick();
         if (this.level().isClientSide()) {
             antennaLight.tick(getAntennaState());
-            animationTracker.tick(this.isInSittingPose(), this.isExposedToRain(), LoginarAttackPhase.NONE, this.entityData.get(DATA_EAT_COUNTER), false, this.isBegging());
+            animationTracker.tick(this.isInSittingPose(), this.isExposedToRain(), LoginarAttackPhase.NONE, this.entityData.get(DATA_EAT_COUNTER), false, this.isBegging(), this.isPresentingUrn());
         } else {
+            if (!this.isAlive()) {
+                // Dying loginars stop thinking, so this would never be reset
+                this.setPresentedSlot(-1);
+            }
             this.updateVisibleUrn();
         }
         if (this.isInWater() && this.canWalkOnWater()) {
@@ -448,6 +551,95 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     }
 
     /**
+     * Handles the owner clicking on this loginar while it is holding up an urn. Goes by the item held right now, since it
+     * may have changed since the last tick.
+     *
+     * @return True if the click was used, even if no items could be moved
+     */
+    private boolean tryUsePresentedUrn(Player player, InteractionHand hand, ItemStack stack) {
+        // Open menus could have an outdated copy of the urn's contents
+        if (hand != InteractionHand.MAIN_HAND || !this.isPresentingUrn() || player.containerMenu != player.inventoryMenu || findUrnToPresent(player) < 0) {
+            return false;
+        }
+        if (player.isSecondaryUseActive()) {
+            withdrawFromUrns(player, stack);
+        } else {
+            depositToUrns(player, hand, stack);
+        }
+        this.startUrnGracePeriod();
+        // Show the right urn for the next click
+        this.updatePresentedUrn();
+        return true;
+    }
+
+    private void depositToUrns(Player player, InteractionHand hand, ItemStack stack) {
+        // Replace the held stack instead of shrinking it. If it was emptied, the item would count as used up, and supplier
+        // urns would refill the player's hand.
+        ItemStack remainder = stack.copy();
+        int stored = carriedUrns.deposit(remainder);
+        if (stored <= 0) {
+            urnMessage(player, SoundEvents.BUNDLE_INSERT_FAIL, TextUtil.misc("carriedUrns.noRoom", stack.getHoverName()));
+            return;
+        }
+        if (!player.hasInfiniteMaterials()) {
+            player.setItemInHand(hand, remainder.isEmpty() ? ItemStack.EMPTY : remainder);
+        }
+        urnMessage(player, SoundEvents.BUNDLE_INSERT, TextUtil.misc("carriedUrns.stored", stored, stack.getHoverName(), carriedUrns.count(stack)));
+    }
+
+    private void withdrawFromUrns(Player player, ItemStack stack) {
+        int roomInHand = stack.getMaxStackSize() - stack.getCount();
+        int room = roomInHand > 0 ? roomInHand : Math.min(stack.getMaxStackSize(), getRoomInInventory(player.getInventory(), stack));
+        if (room <= 0) {
+            urnMessage(player, SoundEvents.BUNDLE_INSERT_FAIL, TextUtil.misc("carriedUrns.noRoomForPlayer"));
+            return;
+        }
+        int taken = carriedUrns.withdraw(stack, room);
+        if (roomInHand > 0) {
+            stack.grow(taken);
+        } else {
+            player.getInventory().add(stack.copyWithCount(taken));
+        }
+        urnMessage(player, SoundEvents.BUNDLE_REMOVE_ONE, TextUtil.misc("carriedUrns.took", taken, stack.getHoverName(), carriedUrns.count(stack)));
+    }
+
+    /**
+     * Counts how many more of the item will fit in the player's inventory.
+     */
+    private static int getRoomInInventory(Inventory inventory, ItemStack stack) {
+        int room = 0;
+        for (ItemStack stackInSlot : inventory.getNonEquipmentItems()) {
+            if (stackInSlot.isEmpty()) {
+                room += stack.getMaxStackSize();
+            } else if (ItemStack.isSameItemSameComponents(stackInSlot, stack)) {
+                room += Math.max(0, stackInSlot.getMaxStackSize() - stackInSlot.getCount());
+            }
+        }
+        return room;
+    }
+
+    private void urnMessage(Player player, SoundEvent sound, Component message) {
+        this.level().playSound(null, this, sound, this.getSoundSource(), 0.8f, this.random.nextFloat() * 0.2f + 0.9f);
+        player.sendOverlayMessage(message);
+    }
+
+    private void startUrnGracePeriod() {
+        urnGraceEnd = this.tickCount + URN_GRACE_TICKS;
+    }
+
+    /**
+     * Whether the player's click should be ignored, because it is probably left over from moving items. Holding the button
+     * down clicks faster than the grace period, so each click starts it over.
+     */
+    private boolean isInUrnGracePeriod() {
+        if (this.tickCount >= urnGraceEnd) {
+            return false;
+        }
+        this.startUrnGracePeriod();
+        return true;
+    }
+
+    /**
      * Whether the player can use the screens for this loginar's urns.
      */
     public boolean canAccessUrns(Player player) {
@@ -510,7 +702,9 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         ItemStack heldItem = player.getItemInHand(hand);
         if (!this.level().isClientSide() || this.isBaby() && this.isFood(heldItem)) {
             if (this.isTame()) {
-                if (this.isOwnedBy(player) && this.tryAddUrn(player, hand, heldItem)) {
+                if (this.isOwnedBy(player) && (this.tryUsePresentedUrn(player, hand, heldItem) || this.tryAddUrn(player, hand, heldItem))) {
+                    return InteractionResult.SUCCESS;
+                } else if (this.isOwnedBy(player) && this.isInUrnGracePeriod()) {
                     return InteractionResult.SUCCESS;
                 } else if (hand == InteractionHand.MAIN_HAND && heldItem.isEmpty() && player.isSecondaryUseActive() && this.canAccessUrns(player)) {
                     this.openCarriedUrnsMenu(player);

@@ -54,6 +54,10 @@ public class CarriedUrnsMenu extends AbstractContainerMenu {
         }
     }
 
+    public boolean isFor(FriendlyLoginar loginar) {
+        return this.loginar == loginar;
+    }
+
     public boolean canOpenUrn(int slot) {
         return slot >= 0 && slot < CarriedUrns.SIZE && this.getSlot(slot).hasItem();
     }

@@ -21,6 +21,10 @@ public class CarriedUrnMenu extends LoginarUrnBackpackMenu {
         this.carriedSlot = carriedSlot;
     }
 
+    public boolean isFor(FriendlyLoginar loginar) {
+        return this.loginar == loginar;
+    }
+
     @Override
     public boolean stillValid(Player player) {
         // As with the backpack, this must be the exact stack being edited, or items would be lost

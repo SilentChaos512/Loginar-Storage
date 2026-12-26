@@ -111,7 +111,11 @@ public class ModLanguageProvider extends LanguageProvider {
 
         // Misc
         add("misc", "carriedUrns.full", "This loginar can't carry any more urns");
+        add("misc", "carriedUrns.noRoom", "No room for %s");
+        add("misc", "carriedUrns.noRoomForPlayer", "Your inventory is full");
         add("misc", "carriedUrns.open", "Open");
+        add("misc", "carriedUrns.stored", "Stored %s %s (%s carried)");
+        add("misc", "carriedUrns.took", "Took %s %s (%s carried)");
         add("misc", "carriedUrns.unopened", "Loginars can't carry urns that have never been opened");
         add("misc", "not_implemented", "Not Implemented! This feature does not work yet. :(");
         add("misc", "swapper.cannotStore", "Cannot store %s in a loginar urn");

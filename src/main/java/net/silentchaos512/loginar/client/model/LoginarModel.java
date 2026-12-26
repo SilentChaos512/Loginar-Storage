@@ -187,6 +187,9 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 		if (state.begAmount > 0f) {
 			setupBegAnim(state);
 		}
+		if (state.presentAmount > 0f) {
+			setupPresentUrnAnim(state);
+		}
 		if (state.eatProgress >= 0f) {
 			setupEatAnim(state);
 		}
@@ -353,6 +356,15 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 		// Antennae perk up
 		this.antennaLeft.xRot -= 0.2f * beg;
 		this.antennaRight.xRot -= 0.2f * beg;
+	}
+
+	/**
+	 * Holds the front tentacles out toward the owner, as if offering the urn. The urn itself is moved by its layer.
+	 */
+	private void setupPresentUrnAnim(S state) {
+		float present = smoothstep(state.presentAmount);
+		raiseFrontTentacle(this.tentacleRightFront, TENTACLE_RIGHT_FRONT_POSE, BEG_TENTACLE_ANGLE, 0.1f, present);
+		raiseFrontTentacle(this.tentacleLeftFront, TENTACLE_LEFT_FRONT_POSE, BEG_TENTACLE_ANGLE, 0.1f, present);
 	}
 
 	/**

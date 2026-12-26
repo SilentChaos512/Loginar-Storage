@@ -1,6 +1,7 @@
 package net.silentchaos512.loginar.gametest;
 
 import net.minecraft.advancements.triggers.CriteriaTriggers;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
@@ -8,6 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.commands.FillBiomeCommand;
@@ -23,6 +25,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -52,6 +55,7 @@ import net.silentchaos512.loginar.entity.CarriedUrnMenu;
 import net.silentchaos512.loginar.entity.CarriedUrns;
 import net.silentchaos512.loginar.entity.CarriedUrnsMenu;
 import net.silentchaos512.loginar.entity.FriendlyLoginar;
+import net.silentchaos512.loginar.entity.LoginarAntennaState;
 import net.silentchaos512.loginar.item.LoginarArmorMaterial;
 import net.silentchaos512.loginar.setup.LsBlocks;
 import net.silentchaos512.loginar.setup.LsDataComponents;
@@ -61,6 +65,8 @@ import net.silentchaos512.loginar.setup.LsItems;
 import net.silentchaos512.loginar.setup.UrnTypes;
 import net.silentchaos512.loginar.util.Const;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -108,6 +114,15 @@ public final class LsGameTests {
         FUNCTIONS.register("carried_urns_menu", () -> LsGameTests::carriedUrnsMenu);
         FUNCTIONS.register("carried_urn_menu_contents", () -> LsGameTests::carriedUrnMenuContents);
         FUNCTIONS.register("carried_urn_menu_validity", () -> LsGameTests::carriedUrnMenuValidity);
+        FUNCTIONS.register("urn_extract", () -> LsGameTests::urnExtract);
+        FUNCTIONS.register("carried_urn_presenting", () -> LsGameTests::carriedUrnPresenting);
+        FUNCTIONS.register("carried_urn_presenting_food", () -> LsGameTests::carriedUrnPresentingFood);
+        FUNCTIONS.register("carried_urn_presenting_best_urn", () -> LsGameTests::carriedUrnPresentingBestUrn);
+        FUNCTIONS.register("carried_urn_deposit", () -> LsGameTests::carriedUrnDeposit);
+        FUNCTIONS.register("carried_urn_deposit_ignores_supplier", () -> LsGameTests::carriedUrnDepositIgnoresSupplier);
+        FUNCTIONS.register("carried_urn_withdraw", () -> LsGameTests::carriedUrnWithdraw);
+        FUNCTIONS.register("carried_urn_grace_period", () -> LsGameTests::carriedUrnGracePeriod);
+        FUNCTIONS.register("carried_urn_holds_still", () -> LsGameTests::carriedUrnHoldsStill);
         if (SgearCompat.isLoaded()) {
             SgearGameTests.register(FUNCTIONS);
         }
@@ -683,6 +698,291 @@ public final class LsGameTests {
         owner.discard();
         stranger.discard();
         helper.succeed();
+    }
+
+    private static void urnExtract(GameTestHelper helper) {
+        NonNullList<ItemStack> slots = NonNullList.withSize(5, ItemStack.EMPTY);
+        slots.set(0, new ItemStack(Items.DIRT, 64));
+        slots.set(1, new ItemStack(Items.COBBLESTONE, 40));
+        slots.set(3, new ItemStack(Items.DIRT, 10));
+        slots.set(4, new ItemStack(Items.DIRT, 20));
+        helper.assertTrue(UrnHelper.extract(slots, new ItemStack(Items.DIRT), 15) == 15, "Should take exactly as many as asked for");
+        helper.assertTrue(slots.get(3).isEmpty() && slots.get(4).getCount() == 15 && slots.get(0).getCount() == 64, "Should empty the smallest stacks first");
+        helper.assertTrue(UrnHelper.extract(slots, new ItemStack(Items.DIRT), 200) == 79, "Should take everything if there is not enough");
+        helper.assertTrue(slots.get(1).getCount() == 40, "Should not take other items");
+        helper.assertTrue(UrnHelper.extract(slots, new ItemStack(Items.DIRT), 1) == 0, "Should take nothing if there is none");
+        helper.succeed();
+    }
+
+    private static void carriedUrnPresenting(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        ServerPlayer stranger = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnTamed(helper, owner);
+        ItemStack namedCobble = new ItemStack(Items.COBBLESTONE);
+        namedCobble.set(DataComponents.CUSTOM_NAME, Component.literal("Rocky"));
+        ItemStack shears = new ItemStack(Items.SHEARS);
+        loginar.getCarriedUrns().add(urnWith(UrnTypes.SMALL, new ItemStack(Items.COBBLESTONE, 5), shears.copy()));
+
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.COBBLESTONE), true, "Should present for a stored item");
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.DIRT), false, "Should stop right away when the item does not match");
+        assertPresenting(helper, loginar, owner, namedCobble, false, "Should not present for an item with other components");
+        assertPresenting(helper, loginar, owner, shears, false, "Should not present for ignored items");
+        assertPresenting(helper, loginar, owner, ItemStack.EMPTY, false, "Should not present for an empty hand");
+        owner.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.COBBLESTONE));
+        assertPresenting(helper, loginar, owner, ItemStack.EMPTY, false, "Should not present for the offhand");
+        owner.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        assertPresenting(helper, loginar, stranger, new ItemStack(Items.COBBLESTONE), false, "Should only present to the owner");
+        stranger.discard();
+
+        loginar.setOrderedToSit(true);
+        loginar.setInSittingPose(true);
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.COBBLESTONE), true, "Should present while sitting");
+        loginar.setOrderedToSit(false);
+        loginar.setInSittingPose(false);
+        helper.assertTrue(loginar.getAntennaState() == LoginarAntennaState.FRIENDLY_PRESENTING, "Antennae should show that it is presenting");
+
+        // Looking away
+        owner.setXRot(-90);
+        for (int i = 0; i < 10; ++i) {
+            loginar.tick();
+            helper.assertTrue(loginar.isPresentingUrn(), "Should keep presenting for a moment after the owner looks away");
+        }
+        loginar.tick();
+        helper.assertFalse(loginar.isPresentingUrn(), "Should stop presenting after the owner looks away");
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.COBBLESTONE), true, "Should present again");
+
+        loginar.setBaby(true);
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.COBBLESTONE), false, "Babies should not present");
+        loginar.setBaby(false);
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.COBBLESTONE), true, "Should present again after growing up");
+        loginar.getCarriedUrns().removeAll();
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.COBBLESTONE), false, "Should stop when the urn is gone");
+        owner.discard();
+        helper.succeed();
+    }
+
+    private static void carriedUrnPresentingFood(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnTamed(helper, owner);
+        CarriedUrns urns = loginar.getCarriedUrns();
+        urns.add(urnWith(UrnTypes.TINY, new ItemStack(Items.COAL, 5)));
+
+        loginar.setHealth(10);
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.COAL, 8), false, "Hurt loginars should not present for food");
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(loginar.getHealth() > 10 && owner.getMainHandItem().getCount() == 7 && urns.count(new ItemStack(Items.COAL)) == 5, "Food should heal a hurt loginar");
+
+        loginar.setHealth(loginar.getMaxHealth());
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.CHARCOAL, 8), false, "Should not present for food that is not stored");
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(loginar.isInLove() && owner.getMainHandItem().getCount() == 7, "Food that is not stored should be used for breeding");
+        loginar.resetLove();
+
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.COAL, 8), true, "Healthy loginars should present for stored food");
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(!loginar.isInLove() && owner.getMainHandItem().isEmpty() && urns.count(new ItemStack(Items.COAL)) == 13, "Stored food should be deposited");
+        owner.discard();
+        helper.succeed();
+    }
+
+    private static void carriedUrnPresentingBestUrn(GameTestHelper helper) {
+        CarriedUrns urns = new CarriedUrns();
+        ItemStack dirt = new ItemStack(Items.DIRT);
+        ItemStack[] full = new ItemStack[TINY_URN_SIZE];
+        Arrays.setAll(full, i -> new ItemStack(Items.DIRT, 64));
+        urns.add(urnWith(UrnTypes.TINY, new ItemStack(Items.COBBLESTONE)));
+        helper.assertTrue(urns.findMatch(dirt) == -1, "Should not match an urn without the item");
+        urns.add(urnWith(UrnTypes.TINY, full));
+        helper.assertTrue(urns.findMatch(dirt) == 1, "Should match a full urn if there are no others");
+        urns.add(urnWith(UrnTypes.TINY, new ItemStack(Items.DIRT, 64)));
+        helper.assertTrue(urns.findMatch(dirt) == 2, "Should prefer an urn with an empty slot");
+        urns.add(urnWith(UrnTypes.TINY, new ItemStack(Items.DIRT, 63)));
+        helper.assertTrue(urns.findMatch(dirt) == 3, "Should prefer an urn with a partial stack");
+        urns.deposit(dirt.copy());
+        helper.assertTrue(urns.findMatch(dirt) == 2, "Should choose again when the contents change");
+        helper.succeed();
+    }
+
+    private static void carriedUrnDeposit(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnTamed(helper, owner);
+        CarriedUrns urns = loginar.getCarriedUrns();
+        ItemStack dirt = new ItemStack(Items.DIRT);
+        // Two urns with room for 14 and 20, and an empty one
+        for (int count : new int[]{50, 44}) {
+            ItemStack[] items = new ItemStack[TINY_URN_SIZE];
+            Arrays.setAll(items, i -> new ItemStack(Items.DIRT, i == 0 ? count : 64));
+            urns.add(urnWith(UrnTypes.TINY, items));
+        }
+        urns.add(new ItemStack(LsBlocks.TINY_LOGINAR_URN.get()));
+        final int total = urns.count(dirt) + 64;
+
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.DIRT, 64), true, "Should present");
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(owner.getMainHandItem().getCount() == 30, "Leftover items should stay in the hand");
+        helper.assertTrue(urns.count(dirt) + 30 == total, "Items were lost or duplicated");
+        helper.assertTrue(CarriedUrns.hasSameAppearance(urns.getItem(2), new ItemStack(LsBlocks.TINY_LOGINAR_URN.get())) && UrnHelper.getItemsMutableCopy(urns.getItem(2)).stream().allMatch(ItemStack::isEmpty),
+                "Should not deposit to an urn that does not have the item");
+
+        // Now they are full
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(owner.getMainHandItem().getCount() == 30 && urns.count(dirt) + 30 == total, "Nothing should happen if there is no room");
+        helper.assertFalse(loginar.isOrderedToSit(), "Should not sit when an urn is full");
+
+        // Items must not be written to an urn while a menu has it open
+        urns.withdraw(dirt, 100);
+        owner.containerMenu = new CarriedUrnMenu(1, owner.getInventory(), loginar, 0);
+        loginar.tick();
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(owner.getMainHandItem().getCount() == 30, "Should not deposit while a menu is open");
+        owner.containerMenu = owner.inventoryMenu;
+        owner.discard();
+        helper.succeed();
+    }
+
+    private static void carriedUrnDepositIgnoresSupplier(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnTamed(helper, owner);
+        loginar.getCarriedUrns().add(urnWith(UrnTypes.TINY, new ItemStack(Items.DIRT, 5)));
+        ItemStack supplier = urnWith(UrnTypes.TINY, new ItemStack(Items.DIRT, 33));
+        UrnHelper.tryAddUpgrade(supplier, new ItemStack(LsItems.SUPPLIER_UPGRADE.get()));
+        owner.getInventory().setItem(20, supplier);
+
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.DIRT, 10), true, "Should present");
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(loginar.getCarriedUrns().count(new ItemStack(Items.DIRT)) == 15, "Dirt was not deposited");
+        helper.assertTrue(owner.getMainHandItem().isEmpty() && UrnHelper.getItemsMutableCopy(supplier).getFirst().getCount() == 33, "A supplier urn should not refill the hand after a deposit");
+        owner.discard();
+        helper.succeed();
+    }
+
+    private static void carriedUrnWithdraw(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnTamed(helper, owner);
+        CarriedUrns urns = loginar.getCarriedUrns();
+        ItemStack dirt = new ItemStack(Items.DIRT);
+        urns.add(urnWith(UrnTypes.TINY, new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 30)));
+        urns.add(urnWith(UrnTypes.TINY, new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 64)));
+
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.DIRT, 10), true, "Should present");
+        owner.setShiftKeyDown(true);
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(owner.getMainHandItem().getCount() == 64 && urns.count(dirt) == 168, "Should top up the held stack");
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(owner.getMainHandItem().getCount() == 64 && owner.getInventory().countItem(Items.DIRT) == 128 && urns.count(dirt) == 104, "Should put another stack in the inventory");
+
+        // Room for only 7 more
+        for (int i = 0; i < Inventory.INVENTORY_SIZE; ++i) {
+            if (owner.getInventory().getItem(i).isEmpty()) {
+                owner.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+            }
+        }
+        owner.getInventory().setItem(20, new ItemStack(Items.DIRT, 57));
+        final int total = owner.getInventory().countItem(Items.DIRT) + urns.count(dirt);
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(urns.count(dirt) == 97, "Should only take as much as will fit");
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(urns.count(dirt) == 97 && owner.getInventory().countItem(Items.DIRT) + 97 == total, "A full inventory should not lose items");
+        helper.assertItemEntityNotPresent(Items.DIRT);
+        owner.discard();
+        helper.succeed();
+    }
+
+    private static void carriedUrnGracePeriod(GameTestHelper helper) {
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnTamed(helper, owner);
+        loginar.getCarriedUrns().add(urnWith(UrnTypes.TINY, new ItemStack(Items.DIRT, 5)));
+        assertPresenting(helper, loginar, owner, new ItemStack(Items.DIRT, 10), true, "Should present");
+        owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        helper.assertTrue(owner.getMainHandItem().isEmpty(), "Dirt was not deposited");
+        // Hold the button down for much longer than the grace period
+        for (int i = 1; i <= 40; i += 4) {
+            helper.runAtTickTime(i, () -> {
+                owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                helper.assertFalse(loginar.isOrderedToSit(), "Should not sit while the button is held down");
+            });
+        }
+        helper.runAtTickTime(50, () -> {
+            owner.interactOn(loginar, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            helper.assertTrue(loginar.isOrderedToSit(), "Should sit when clicked again later");
+            owner.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Uses a loginar with its normal AI, which would otherwise keep walking. */
+    private static void carriedUrnHoldsStill(GameTestHelper helper) {
+        for (int x = 0; x < 4; ++x) {
+            for (int z = 0; z < 3; ++z) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            }
+        }
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = helper.spawn(LsEntityTypes.FRIENDLY_LOGINAR.get(), new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+        loginar.setHealth(loginar.getMaxHealth());
+        loginar.getCarriedUrns().add(urnWith(UrnTypes.TINY, new ItemStack(Items.DIRT, 5)));
+        Runnable walk = () -> {
+            Vec3 target = helper.absoluteVec(new Vec3(3.5, 1, 1.5));
+            // Slow enough that it can't arrive before the next check
+            helper.assertTrue(loginar.getNavigation().moveTo(target.x, target.y, target.z, 0.1), "No path to walk");
+        };
+        Consumer<String> assertStopped = message -> {
+            helper.assertTrue(loginar.isAttendingToOwner() && loginar.getNavigation().isDone(), message);
+        };
+        // Wait for it to land, since it can't walk in the air
+        helper.startSequence().thenIdle(20)
+                .thenExecute(walk).thenIdle(4)
+                .thenExecute(() -> {
+                    helper.assertFalse(loginar.getNavigation().isDone() || loginar.isAttendingToOwner(), "Loginar should be walking at first");
+                    assertPresenting(helper, loginar, owner, new ItemStack(Items.DIRT), true, "Should present");
+                }).thenIdle(4)
+                .thenExecute(() -> {
+                    assertStopped.accept("Should stop walking to present an urn");
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                }).thenIdle(4)
+                .thenExecute(() -> {
+                    helper.assertFalse(loginar.isAttendingToOwner(), "Should be free to walk again");
+                    owner.containerMenu = new CarriedUrnsMenu(1, owner.getInventory(), loginar);
+                    walk.run();
+                }).thenIdle(4)
+                .thenExecute(() -> {
+                    assertStopped.accept("Should hold still while the urns screen is open");
+                    owner.containerMenu = new CarriedUrnMenu(1, owner.getInventory(), loginar, 0);
+                    walk.run();
+                }).thenIdle(4)
+                .thenExecute(() -> {
+                    assertStopped.accept("Should hold still while an urn is open");
+                    owner.containerMenu = owner.inventoryMenu;
+                    owner.discard();
+                }).thenSucceed();
+    }
+
+    private static FriendlyLoginar spawnTamed(GameTestHelper helper, ServerPlayer owner) {
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+        loginar.setHealth(loginar.getMaxHealth());
+        return loginar;
+    }
+
+    /**
+     * Has the player hold the item and look at the loginar, then checks whether it holds up an urn.
+     */
+    private static void assertPresenting(GameTestHelper helper, FriendlyLoginar loginar, ServerPlayer player, ItemStack stack, boolean expected, String message) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, loginar.getBoundingBox().getCenter());
+        loginar.tick();
+        helper.assertTrue(loginar.isPresentingUrn() == expected, message);
+    }
+
+    private static ItemStack urnWith(UrnTypes type, ItemStack... stacks) {
+        ItemStack urn = new ItemStack(type.block().get());
+        NonNullList<ItemStack> items = NonNullList.withSize(type.totalInventorySize(), ItemStack.EMPTY);
+        for (int i = 0; i < stacks.length; ++i) {
+            items.set(i, stacks[i]);
+        }
+        urn.set(LsDataComponents.CONTAINED_ITEMS, ItemContainerContents.fromItems(items));
+        return urn;
     }
 
     private static ServerPlayer makeOwnerNear(GameTestHelper helper) {

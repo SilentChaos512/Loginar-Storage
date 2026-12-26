@@ -24,6 +24,8 @@ public final class LsTags {
         public static final TagKey<Item> LOGINAR_ARMOR_BODY = mod("loginar_armor/body");
         public static final TagKey<Item> LOGINAR_ARMOR_FEET = mod("loginar_armor/feet");
         public static final TagKey<Item> LOGINAR_FOOD = mod("loginar_food");
+        /** Items that loginars never hold up an urn for. */
+        public static final TagKey<Item> LOGINARS_IGNORE = mod("loginars_ignore");
         public static final TagKey<Item> ORE_CRATE_CAN_STORE = mod("ore_crate_can_store");
         public static final TagKey<Item> SEED_BAG_CAN_STORE = mod("seed_bag_can_store");
         public static final TagKey<Item> WOOD_RACK_CAN_STORE = mod("wood_rack_can_store");

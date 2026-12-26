@@ -22,6 +22,7 @@ public class FriendlyLoginarRenderer extends LoginarRenderer<FriendlyLoginar> {
         super.extractRenderState(entity, state, partialTicks);
         state.walkingOnWater = entity.isWalkingOnWater();
         state.personality = entity.getPersonality();
+        state.presentAmount = entity.getAnimationTracker().getPresentAmount(partialTicks);
         this.itemModelResolver.updateForLiving(state.urn, entity.getVisibleUrn(), ItemDisplayContext.NONE, entity);
         if (!state.urn.isEmpty() && state.nameTagAttachment != null) {
             // Keep the name above the urn
