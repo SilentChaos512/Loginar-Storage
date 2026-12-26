@@ -2,7 +2,7 @@
 
 First release of the loginar storage helper. Target: **26.4-1.9.0** on `master`, then a port to 1.21.1.
 
-Status: design settled. Build order steps 1 (without `extract`), 2 and 3 are implemented.
+Status: design settled. Build order steps 1 (without `extract`), 2, 3 and 4 are implemented.
 
 ## 1. Summary
 
@@ -153,7 +153,7 @@ This is how a new item is stored for the first time, since no urn matches it yet
 
 **Presenting animation**, 6 ticks each way: the urn tips forward about 25 degrees and rises 2 pixels, while the front tentacles reach forward as in the begging pose, without the pawing. When sitting, only the urn moves.
 
-Starting values, to be tuned in game: scale 0.6, centered on the head and 2 pixels toward the back. The antennae rise from the front of the head, so check that Huge and Super urns do not clip them.
+Scale 0.6, centered on the head and 2 pixels toward the back. Checked in game: no urn size clips the antennae. Name tags move up to stay above the urn.
 
 **Antenna color:** new state `FRIENDLY_PRESENTING`, pale gold (`0xFFF2B0`), no pulse. Priority: hurt, combat, presenting, begging, idle.
 
@@ -297,5 +297,3 @@ The spec was written without the Minecraft 26.4 sources. Checked since then:
 Still to confirm:
 
 - The order for leads and shears
-- That the parent model is already posed when a render layer is submitted
-- How to draw an item model from an entity layer

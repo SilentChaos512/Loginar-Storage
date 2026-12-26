@@ -104,6 +104,7 @@ public final class LsGameTests {
         FUNCTIONS.register("carried_urn_adding", () -> LsGameTests::carriedUrnAdding);
         FUNCTIONS.register("carried_urn_save_load", () -> LsGameTests::carriedUrnSaveLoad);
         FUNCTIONS.register("carried_urn_death_drops", () -> LsGameTests::carriedUrnDeathDrops);
+        FUNCTIONS.register("carried_urn_visible", () -> LsGameTests::carriedUrnVisible);
         FUNCTIONS.register("carried_urns_menu", () -> LsGameTests::carriedUrnsMenu);
         FUNCTIONS.register("carried_urn_menu_contents", () -> LsGameTests::carriedUrnMenuContents);
         FUNCTIONS.register("carried_urn_menu_validity", () -> LsGameTests::carriedUrnMenuValidity);
@@ -556,6 +557,37 @@ public final class LsGameTests {
             helper.assertTrue(drops.stream().noneMatch(s -> s == original), "Dropped urns should be copies");
             helper.succeed();
         });
+    }
+
+    private static void carriedUrnVisible(GameTestHelper helper) {
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        CarriedUrns urns = loginar.getCarriedUrns();
+        ItemStack tiny = filledUrn(UrnTypes.TINY, 1);
+        ItemStack huge = filledUrn(UrnTypes.HUGE, 64);
+        urns.add(tiny);
+        urns.add(huge);
+        loginar.tick();
+        ItemStack visible = loginar.getVisibleUrn();
+        helper.assertTrue(ItemStack.matches(visible, UrnTypes.HUGE.block().get().makeStack(new Color(0x123456), new Color(0x654321))),
+                "Should show the last urn used, with its colors and without its contents or upgrades");
+
+        // Changing the contents must not send another update to every nearby player
+        urns.getItem(1).remove(LsDataComponents.CONTAINED_ITEMS);
+        loginar.tick();
+        helper.assertTrue(loginar.getVisibleUrn() == visible, "Visible urn should not be updated when only the contents change");
+        helper.assertTrue(CarriedUrns.hasSameAppearance(copyThroughSave(helper, loginar).getVisibleUrn(), huge), "Visible urn should be set as soon as the loginar loads");
+
+        urns.getItem(1).set(LsDataComponents.URN_GEM_COLOR, new Color(0xFFFFFF));
+        loginar.tick();
+        helper.assertTrue(CarriedUrns.hasSameAppearance(loginar.getVisibleUrn(), urns.getItem(1)), "Visible urn should be updated when its color changes");
+
+        urns.removeItemNoUpdate(1);
+        loginar.tick();
+        helper.assertTrue(CarriedUrns.hasSameAppearance(loginar.getVisibleUrn(), tiny), "Should show the first remaining urn");
+        urns.removeItemNoUpdate(0);
+        loginar.tick();
+        helper.assertTrue(loginar.getVisibleUrn().isEmpty(), "Should not show an urn after they are all removed");
+        helper.succeed();
     }
 
     private static void carriedUrnsMenu(GameTestHelper helper) {

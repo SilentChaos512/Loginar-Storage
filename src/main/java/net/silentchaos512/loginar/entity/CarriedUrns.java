@@ -7,9 +7,11 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBlockItem;
 import net.silentchaos512.loginar.block.urn.UrnHelper;
+import net.silentchaos512.loginar.setup.LsDataComponents;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The loginar urns carried by a friendly loginar. Server-side only.
@@ -102,6 +104,34 @@ public class CarriedUrns extends SimpleContainer {
 
     public void setLastUsedSlot(int slot) {
         lastUsedSlot = Math.clamp(slot, 0, SIZE - 1);
+    }
+
+    /**
+     * Gets the urn that is shown on the loginar's head, which is the last one used.
+     */
+    public ItemStack getVisibleUrn() {
+        int slot = getLastUsedSlot();
+        return slot < 0 ? ItemStack.EMPTY : getItem(slot);
+    }
+
+    /**
+     * Copies only what affects how an urn looks. The contents can be huge, so they must not be sent to every nearby
+     * player.
+     */
+    public static ItemStack copyAppearance(ItemStack urn) {
+        if (urn.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack copy = new ItemStack(urn.getItem());
+        copy.set(LsDataComponents.URN_CLAY_COLOR, urn.get(LsDataComponents.URN_CLAY_COLOR));
+        copy.set(LsDataComponents.URN_GEM_COLOR, urn.get(LsDataComponents.URN_GEM_COLOR));
+        return copy;
+    }
+
+    public static boolean hasSameAppearance(ItemStack first, ItemStack second) {
+        return first.getItem() == second.getItem()
+                && Objects.equals(first.get(LsDataComponents.URN_CLAY_COLOR), second.get(LsDataComponents.URN_CLAY_COLOR))
+                && Objects.equals(first.get(LsDataComponents.URN_GEM_COLOR), second.get(LsDataComponents.URN_GEM_COLOR));
     }
 
     /**

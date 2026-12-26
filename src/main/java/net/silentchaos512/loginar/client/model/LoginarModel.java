@@ -1,5 +1,6 @@
 package net.silentchaos512.loginar.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -37,6 +38,8 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 	private static final PartPose ANTENNA_RIGHT_POSE = PartPose.offsetAndRotation(-2.0F, -20.0F, -3.5F, 0.0F, 0.5236F, 0.0F);
 	private static final PartPose ANTENNA_LEFT_POSE = PartPose.offsetAndRotation(2.0F, -20.0F, -3.5F, 0.0F, -0.5236F, 0.0F);
 
+	/** Height of the top of the head above the body's origin, in pixels. */
+	private static final float HEAD_TOP = 20.0F;
 	private static final float TUCKED_BODY_DROP = 5.0F;
 	private static final float SPRAWLED_BODY_DROP = 4.0F;
 	private static final float TUCKED_TENTACLE_ANGLE = 1.4F;
@@ -198,6 +201,15 @@ public class LoginarModel<S extends LoginarRenderState> extends EntityModel<S> {
 				this.body.xRot -= BEG_LOOK_UP * smoothstep(state.begAmount) * state.sitAmount;
 			}
 		}
+	}
+
+	/**
+	 * Moves to the center of the top of the head, following the current pose. Like all entity models, up is negative.
+	 */
+	public void translateToHeadTop(PoseStack poseStack) {
+		this.root().translateAndRotate(poseStack);
+		this.body.translateAndRotate(poseStack);
+		poseStack.translate(0f, -HEAD_TOP / 16f, 0f);
 	}
 
 	private float getLegRotation(S state, float offset, float speed, float swing) {

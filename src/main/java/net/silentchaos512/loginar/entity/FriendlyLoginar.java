@@ -69,6 +69,8 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     private static final EntityDataAccessor<Byte> DATA_EAT_COUNTER = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BYTE);
     /** Whether a nearby player is holding food the loginar wants. */
     private static final EntityDataAccessor<Boolean> DATA_BEGGING = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.BOOLEAN);
+    /** The type and colors of the urn on the loginar's head. Never includes the contents. */
+    private static final EntityDataAccessor<ItemStack> DATA_VISIBLE_URN = SynchedEntityData.defineId(FriendlyLoginar.class, EntityDataSerializers.ITEM_STACK);
 
     /** How unwilling loginars are to enter water, unless they can walk on it. */
     public static final float WATER_PATHFINDING_MALUS = -1.0F;
@@ -111,6 +113,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         entityData.define(DATA_ANTENNA_STATE, (byte) LoginarAntennaState.FRIENDLY_IDLE.ordinal());
         entityData.define(DATA_EAT_COUNTER, (byte) 0);
         entityData.define(DATA_BEGGING, false);
+        entityData.define(DATA_VISIBLE_URN, ItemStack.EMPTY);
     }
 
     @Override
@@ -128,6 +131,22 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
      */
     public CarriedUrns getCarriedUrns() {
         return carriedUrns;
+    }
+
+    /**
+     * The urn to draw on the loginar's head. Has only the right type and colors, so use {@link #getCarriedUrns()} for
+     * anything else.
+     */
+    public ItemStack getVisibleUrn() {
+        return this.entityData.get(DATA_VISIBLE_URN);
+    }
+
+    private void updateVisibleUrn() {
+        ItemStack urn = carriedUrns.getVisibleUrn();
+        // Item stacks are always sent when set, even if nothing changed
+        if (!CarriedUrns.hasSameAppearance(urn, this.getVisibleUrn())) {
+            this.entityData.set(DATA_VISIBLE_URN, CarriedUrns.copyAppearance(urn));
+        }
     }
 
     public LoginarPersonality getPersonality() {
@@ -201,6 +220,8 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         if (this.level().isClientSide()) {
             antennaLight.tick(getAntennaState());
             animationTracker.tick(this.isInSittingPose(), this.isExposedToRain(), LoginarAttackPhase.NONE, this.entityData.get(DATA_EAT_COUNTER), false, this.isBegging());
+        } else {
+            this.updateVisibleUrn();
         }
         if (this.isInWater() && this.canWalkOnWater()) {
             // Rise to the surface
@@ -375,6 +396,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         carriedUrns.load(input);
+        this.updateVisibleUrn();
     }
 
     @Override
