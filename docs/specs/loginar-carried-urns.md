@@ -210,7 +210,7 @@ static int extract(NonNullList<ItemStack> slots, ItemStack template, int max)
 
 - `CarriedUrnsMenu` is a new entry in `LsMenuTypes`. It sends the entity ID through `ExtraDataMenuProvider`, and the client side uses a plain four-slot container.
 - **Open** uses `clickMenuButton` with IDs 0 to 3, so no new network payload is needed. The server checks the ID and the slot.
-- `CarriedUrnMenu` reuses the `LOGINAR_URN_BACKPACK` menu type and screen, so it needs no client code. `stillValid` checks that the loginar is alive, owned by the player and within 8 blocks, and that the slot still holds the same `ItemStack` instance.
+- `CarriedUrnMenu` reuses the `LOGINAR_URN_BACKPACK` menu type and screen, so it needs no client code. The urn is not in the player's inventory, so its slot is sent as -1. `stillValid` checks that the loginar is alive, owned by the player and within 8 blocks, and that the slot still holds the same `ItemStack` instance.
 
 ### Rendering
 

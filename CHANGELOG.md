@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Fixed
 - Vacuum urns putting items in an empty slot when a later slot has a matching stack with room
+- Items being lost when stored in a backpack urn that was moved while it was open. The open urn can no longer be moved.
+- Error when pressing the offhand swap key in the backpack urn screen
 
 ## [26.4-1.8.0] - 2026-12-22
 - Ported to NeoForge 26.4 (requires NeoForge 26.4.0.25-beta+ and Silent Lib 14.0+)
