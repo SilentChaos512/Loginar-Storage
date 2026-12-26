@@ -109,6 +109,8 @@ public class ModLanguageProvider extends LanguageProvider {
         addItemSub(LsItems.WOOD_RACK, "desc", "Stores and picks up logs and sticks");
 
         // Misc
+        add("misc", "carriedUrns.full", "This loginar can't carry any more urns");
+        add("misc", "carriedUrns.unopened", "Loginars can't carry urns that have never been opened");
         add("misc", "not_implemented", "Not Implemented! This feature does not work yet. :(");
         add("misc", "swapper.cannotStore", "Cannot store %s in a loginar urn");
         add("misc", "swapper.noCompatibleUrn", "No urns with swapper upgrades found");

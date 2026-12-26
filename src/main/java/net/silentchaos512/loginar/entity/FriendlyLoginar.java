@@ -25,6 +25,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.monster.Monster;
@@ -39,8 +40,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.silentchaos512.loginar.block.LoginarEggBlock;
+import net.silentchaos512.loginar.block.urn.UrnHelper;
 import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarBegGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFloatInWaterGoal;
@@ -50,6 +54,7 @@ import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsSounds;
 import net.silentchaos512.loginar.setup.LsTags;
+import net.silentchaos512.loginar.util.TextUtil;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -66,6 +71,7 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
 
     private final LoginarAntennaLight antennaLight = new LoginarAntennaLight();
     private final LoginarAnimationTracker animationTracker = new LoginarAnimationTracker();
+    private final CarriedUrns carriedUrns = new CarriedUrns();
 
     public FriendlyLoginar(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -108,6 +114,13 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     @Override
     public LoginarAntennaLight getAntennaLight() {
         return antennaLight;
+    }
+
+    /**
+     * The urns this loginar is carrying. Server-side only, always empty on clients.
+     */
+    public CarriedUrns getCarriedUrns() {
+        return carriedUrns;
     }
 
     public LoginarPersonality getPersonality() {
@@ -346,6 +359,31 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
     }
 
     @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        carriedUrns.save(output);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        carriedUrns.load(input);
+    }
+
+    @Override
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
+        for (ItemStack urn : carriedUrns.removeAll()) {
+            ItemEntity item = this.spawnAtLocation(level, urn);
+            if (item != null) {
+                // Loginars often die over lava, and urns can hold far too much to lose that way
+                item.setPermanentlyInvulnerable(true);
+                item.setUnlimitedLifetime();
+            }
+        }
+    }
+
+    @Override
     protected boolean canShearEquipment(Player player) {
         return this.isOwnedBy(player) && super.canShearEquipment(player);
     }
@@ -357,6 +395,26 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         }
         this.setItemSlotAndDropWhenKilled(slot, stack.copyWithCount(1));
         stack.consume(1, player);
+        return true;
+    }
+
+    /**
+     * Handles the owner using an urn on this loginar.
+     *
+     * @return True if the held item is an urn, even if the loginar can't take it
+     */
+    private boolean tryAddUrn(Player player, InteractionHand hand, ItemStack stack) {
+        if (hand != InteractionHand.MAIN_HAND || this.isBaby() || !UrnHelper.isUrn(stack)) {
+            return false;
+        }
+        if (!CarriedUrns.canCarry(stack)) {
+            player.sendOverlayMessage(TextUtil.misc("carriedUrns.unopened"));
+        } else if (carriedUrns.add(stack)) {
+            stack.consume(1, player);
+            this.level().playSound(null, this, LsSounds.URN_LID.get(), this.getSoundSource(), 0.5f, this.random.nextFloat() * 0.1f + 0.9f);
+        } else {
+            player.sendOverlayMessage(TextUtil.misc("carriedUrns.full"));
+        }
         return true;
     }
 
@@ -393,7 +451,9 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
         ItemStack heldItem = player.getItemInHand(hand);
         if (!this.level().isClientSide() || this.isBaby() && this.isFood(heldItem)) {
             if (this.isTame()) {
-                if (this.isFood(heldItem) && this.getHealth() < this.getMaxHealth()) {
+                if (this.isOwnedBy(player) && this.tryAddUrn(player, hand, heldItem)) {
+                    return InteractionResult.SUCCESS;
+                } else if (this.isFood(heldItem) && this.getHealth() < this.getMaxHealth()) {
                     this.heal(4.0f);
                     heldItem.consume(1, player);
                     this.playEatAnimation();

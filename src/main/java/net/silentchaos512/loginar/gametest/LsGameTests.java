@@ -2,6 +2,7 @@ package net.silentchaos512.loginar.gametest;
 
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -12,40 +13,51 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.SeededContainerLoot;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.silentchaos512.lib.util.Color;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBackpackMenu;
 import net.silentchaos512.loginar.block.urn.LoginarUrnBlockEntity;
 import net.silentchaos512.loginar.block.urn.UrnHelper;
 import net.silentchaos512.loginar.compat.SgearCompat;
+import net.silentchaos512.loginar.entity.CarriedUrns;
 import net.silentchaos512.loginar.entity.FriendlyLoginar;
 import net.silentchaos512.loginar.item.LoginarArmorMaterial;
 import net.silentchaos512.loginar.setup.LsBlocks;
+import net.silentchaos512.loginar.setup.LsDataComponents;
 import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsItems;
 import net.silentchaos512.loginar.setup.UrnTypes;
+import net.silentchaos512.loginar.util.Const;
 
 import java.util.function.Consumer;
 
@@ -87,6 +99,9 @@ public final class LsGameTests {
         FUNCTIONS.register("backpack_urn_locked_in_offhand", () -> helper -> backpackUrnLocked(helper, Inventory.SLOT_OFFHAND));
         FUNCTIONS.register("backpack_urn_closes_when_removed", () -> LsGameTests::backpackUrnClosesWhenRemoved);
         FUNCTIONS.register("backpack_urn_offhand_swap", () -> LsGameTests::backpackUrnOffhandSwap);
+        FUNCTIONS.register("carried_urn_adding", () -> LsGameTests::carriedUrnAdding);
+        FUNCTIONS.register("carried_urn_save_load", () -> LsGameTests::carriedUrnSaveLoad);
+        FUNCTIONS.register("carried_urn_death_drops", () -> LsGameTests::carriedUrnDeathDrops);
         if (SgearCompat.isLoaded()) {
             SgearGameTests.register(FUNCTIONS);
         }
@@ -439,6 +454,113 @@ public final class LsGameTests {
         LoginarUrnBackpackMenu menu = new LoginarUrnBackpackMenu(1, player.getInventory(), urn);
         player.containerMenu = menu;
         return menu;
+    }
+
+    private static void carriedUrnAdding(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        // Mock server players start in creative mode, which keeps used items
+        owner.setGameMode(GameType.SURVIVAL);
+        Player stranger = helper.makeMockPlayer(GameType.SURVIVAL);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        ItemStack urn = filledUrn(UrnTypes.SMALL, 11);
+
+        assertUrnRefused(helper, loginar, owner, InteractionHand.MAIN_HAND, urn, "Untamed loginars should not take urns");
+        loginar.tame(owner);
+        loginar.setOrderedToSit(false);
+        assertUrnRefused(helper, loginar, stranger, InteractionHand.MAIN_HAND, urn, "Only the owner should be able to add urns");
+        assertUrnRefused(helper, loginar, owner, InteractionHand.OFF_HAND, urn, "Urns should not be added from the offhand");
+        loginar.setBaby(true);
+        assertUrnRefused(helper, loginar, owner, InteractionHand.MAIN_HAND, urn, "Babies should not take urns");
+        loginar.setBaby(false);
+        loginar.setOrderedToSit(false);
+
+        ItemStack unopened = new ItemStack(LsBlocks.TINY_LOGINAR_URN.get());
+        unopened.set(DataComponents.CONTAINER_LOOT, new SeededContainerLoot(Const.CHESTS_LOGINAR_DUNGEON, 0));
+        assertUrnRefused(helper, loginar, owner, InteractionHand.MAIN_HAND, unopened, "Urns with unopened loot should be refused");
+
+        for (int i = 0; i < CarriedUrns.SIZE; ++i) {
+            owner.setItemInHand(InteractionHand.MAIN_HAND, filledUrn(UrnTypes.SMALL, i + 1));
+            loginar.mobInteract(owner, InteractionHand.MAIN_HAND);
+            helper.assertTrue(owner.getMainHandItem().isEmpty(), "Urn " + i + " was not taken from the player");
+            helper.assertTrue(ItemStack.matches(loginar.getCarriedUrns().get(i), filledUrn(UrnTypes.SMALL, i + 1)), "Urn " + i + " was not added intact");
+            helper.assertTrue(loginar.getCarriedUrns().getLastUsedSlot() == i, "The added urn should be the last used");
+        }
+        owner.setItemInHand(InteractionHand.MAIN_HAND, urn);
+        loginar.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(owner.getMainHandItem() == urn && urn.getCount() == 1, "A fifth urn should be refused");
+        helper.assertFalse(loginar.isOrderedToSit(), "Using urns should not make the loginar sit");
+        owner.discard();
+        helper.succeed();
+    }
+
+    private static void assertUrnRefused(GameTestHelper helper, FriendlyLoginar loginar, Player player, InteractionHand hand, ItemStack urn, String message) {
+        player.setItemInHand(hand, urn);
+        loginar.mobInteract(player, hand);
+        helper.assertTrue(loginar.getCarriedUrns().isEmpty() && player.getItemInHand(hand) == urn && urn.getCount() == 1, message);
+        player.setItemInHand(hand, ItemStack.EMPTY);
+    }
+
+    private static void carriedUrnSaveLoad(GameTestHelper helper) {
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        ItemStack first = filledUrn(UrnTypes.SUPER, 64);
+        ItemStack second = filledUrn(UrnTypes.TINY, 5);
+        loginar.getCarriedUrns().add(first);
+        loginar.getCarriedUrns().add(second);
+
+        FriendlyLoginar loaded = copyThroughSave(helper, loginar);
+        helper.assertTrue(ItemStack.matches(loaded.getCarriedUrns().get(0), first), "First urn changed");
+        helper.assertTrue(ItemStack.matches(loaded.getCarriedUrns().get(1), second), "Second urn changed");
+        helper.assertTrue(loaded.getCarriedUrns().get(2).isEmpty(), "Extra urn appeared");
+        helper.assertTrue(loaded.getCarriedUrns().getLastUsedSlot() == 1, "Last used slot was not saved");
+
+        // Same as a loginar from before urns could be carried
+        loginar.getCarriedUrns().removeAll();
+        loaded = copyThroughSave(helper, loginar);
+        helper.assertTrue(loaded.getCarriedUrns().isEmpty(), "Loginar without urns loaded with some");
+        helper.assertTrue(loaded.getCarriedUrns().getLastUsedSlot() == -1, "There should be no last used urn");
+        helper.succeed();
+    }
+
+    private static FriendlyLoginar copyThroughSave(GameTestHelper helper, FriendlyLoginar loginar) {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+        loginar.saveWithoutId(output);
+        FriendlyLoginar copy = new FriendlyLoginar(LsEntityTypes.FRIENDLY_LOGINAR.get(), helper.getLevel());
+        copy.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), output.buildResult()));
+        return copy;
+    }
+
+    private static void carriedUrnDeathDrops(GameTestHelper helper) {
+        buildPool(helper, Blocks.LAVA);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(3.5, 3, 1.5));
+        ItemStack first = filledUrn(UrnTypes.HUGE, 64);
+        ItemStack second = filledUrn(UrnTypes.TINY, 5);
+        loginar.getCarriedUrns().add(first);
+        loginar.getCarriedUrns().add(second);
+        ItemStack original = loginar.getCarriedUrns().get(0);
+        // A control, to show that the lava does destroy items
+        ItemEntity control = helper.spawnItem(Items.DIRT, new Vec3(3.5, 3, 1.5));
+
+        loginar.kill(helper.getLevel());
+        helper.assertTrue(loginar.getCarriedUrns().isEmpty(), "Dead loginar still has its urns");
+        helper.runAtTickTime(100, () -> {
+            helper.assertTrue(control.isRemoved(), "Lava did not destroy the control item");
+            var drops = helper.getEntities(EntityTypes.ITEM).stream().map(ItemEntity::getItem).filter(UrnHelper::isUrn).toList();
+            helper.assertTrue(drops.size() == 2, "Expected 2 urns, found " + drops.size());
+            helper.assertTrue(drops.stream().anyMatch(s -> ItemStack.matches(s, first)), "First urn was lost or changed");
+            helper.assertTrue(drops.stream().anyMatch(s -> ItemStack.matches(s, second)), "Second urn was lost or changed");
+            helper.assertTrue(drops.stream().noneMatch(s -> s == original), "Dropped urns should be copies");
+            helper.succeed();
+        });
+    }
+
+    /** An urn with items, colors, and an upgrade. */
+    private static ItemStack filledUrn(UrnTypes type, int count) {
+        ItemStack urn = type.block().get().makeStack(new Color(0x123456), new Color(0x654321));
+        NonNullList<ItemStack> items = NonNullList.withSize(type.totalInventorySize(), ItemStack.EMPTY);
+        items.set(items.size() - 1, new ItemStack(Items.COBBLESTONE, count));
+        urn.set(LsDataComponents.CONTAINED_ITEMS, ItemContainerContents.fromItems(items));
+        UrnHelper.tryAddUpgrade(urn, new ItemStack(LsItems.BACKPACK_UPGRADE.get()));
+        return urn;
     }
 
     private static LoginarUrnBlockEntity placeTinyUrn(GameTestHelper helper) {

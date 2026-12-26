@@ -90,6 +90,8 @@
   "key.category.loginar.keys": "Loginar Storage",
   "key.loginar.openBackpack": "Open Backpack Urn",
   "key.loginar.swapUrnItems": "Swap Item Into Swapper Urn",
+  "misc.loginar.carriedUrns.full": "This loginar can't carry any more urns",
+  "misc.loginar.carriedUrns.unopened": "Loginars can't carry urns that have never been opened",
   "misc.loginar.not_implemented": "Not Implemented! This feature does not work yet. :(",
   "misc.loginar.swapper.cannotStore": "Cannot store %s in a loginar urn",
   "misc.loginar.swapper.noCompatibleUrn": "No urns with swapper upgrades found",

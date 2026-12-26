@@ -2,7 +2,7 @@
 
 First release of the loginar storage helper. Target: **26.4-1.9.0** on `master`, then a port to 1.21.1.
 
-Status: design settled. Nothing here is implemented yet.
+Status: design settled. Build order steps 1 (without `extract`) and 2 are implemented.
 
 ## 1. Summary
 
@@ -123,6 +123,7 @@ The player must be holding at least one of the item. With an empty hand, they us
 | No room to withdraw | Bundle insert fail | `Your inventory is full` |
 | Urn added | `URN_LID` | none |
 | All slots full | none | `This loginar can't carry any more urns` |
+| Urn with an unopened loot table | none | `Loginars can't carry urns that have never been opened` |
 
 "Carried" is the total across all of this loginar's urns.
 
@@ -287,10 +288,14 @@ Settled on 2026-12-25:
 
 ## To confirm when implementing
 
-The spec was written from this repository's code, without the Minecraft 26.4 sources. Confirm these first:
+The spec was written without the Minecraft 26.4 sources. Checked since then:
 
-- The order in which the game handles leads, name tags and shears
-- That `dropEquipment` runs when mob loot is disabled
-- That an invulnerable item entity survives lava, and the method for an unlimited lifetime
+- Name tags and spawn eggs are handled before `mobInteract`.
+- `dropEquipment` runs even when mob loot is disabled.
+- `setPermanentlyInvulnerable` and `setUnlimitedLifetime` keep a dropped item safe in lava. A game test covers this.
+
+Still to confirm:
+
+- The order for leads and shears
 - That the parent model is already posed when a render layer is submitted
 - How to draw an item model from an entity layer
