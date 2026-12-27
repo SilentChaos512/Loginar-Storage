@@ -43,7 +43,10 @@ public class LoginarUrnBlockItem extends BlockItem {
                         (id, inv, z) -> new LoginarUrnBackpackMenu(id, inv, stack),
                         stack.getHoverName()
                 ),
-                buf -> ItemStack.STREAM_CODEC.encode(buf, stack)
+                buf -> {
+                    ItemStack.STREAM_CODEC.encode(buf, stack);
+                    buf.writeVarInt(LoginarUrnBackpackMenu.findInventorySlot(player.getInventory(), stack));
+                }
         );
     }
 

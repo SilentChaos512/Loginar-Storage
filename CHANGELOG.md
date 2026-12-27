@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Vacuum urns putting items in an empty slot when a later slot has a matching stack with room
+- Items being lost when stored in a backpack urn that was moved while it was open. The open urn can no longer be moved.
+- Error when pressing the offhand swap key in the backpack urn screen
+
 ## [1.21.1-1.4.9] - 2026-12-22
 Backports of features from the 1.21.5+ versions.
 ### Added

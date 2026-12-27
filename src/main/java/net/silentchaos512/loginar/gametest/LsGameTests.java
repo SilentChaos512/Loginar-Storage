@@ -13,7 +13,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -24,6 +26,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.silentchaos512.loginar.LoginarMod;
+import net.silentchaos512.loginar.block.urn.LoginarUrnBackpackMenu;
+import net.silentchaos512.loginar.block.urn.LoginarUrnBlockEntity;
+import net.silentchaos512.loginar.block.urn.UrnHelper;
 import net.silentchaos512.loginar.compat.SgearCompat;
 import net.silentchaos512.loginar.entity.FriendlyLoginar;
 import net.silentchaos512.loginar.item.LoginarArmorMaterial;
@@ -31,9 +36,10 @@ import net.silentchaos512.loginar.setup.LsBlocks;
 import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsItems;
+import net.silentchaos512.loginar.setup.UrnTypes;
 
 /**
- * Game tests for loginar armor. Run with the gameTestServer task.
+ * Game tests for loginars and urns. Run with the gameTestServer task.
  */
 @PrefixGameTestTemplate(false)
 public final class LsGameTests {
@@ -44,6 +50,8 @@ public final class LsGameTests {
 
     /** Length of the pool along the X axis. The pool is at X = 1 to POOL_LENGTH, with solid ground at both ends. */
     private static final int POOL_LENGTH = 6;
+
+    private static final int TINY_URN_SIZE = UrnTypes.TINY.totalInventorySize();
 
     private LsGameTests() {}
 
@@ -224,6 +232,159 @@ public final class LsGameTests {
         helper.assertTrue(progress.isDone(), "Advancement was not granted for body armor and boots");
         owner.discard();
         helper.succeed();
+    }
+
+    @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE)
+    public static void urnInsertMergesFirst(GameTestHelper helper) {
+        LoginarUrnBlockEntity urn = placeTinyUrn(helper);
+        // Slot 0 is empty, and slot 1 does not match
+        urn.setItem(1, new ItemStack(Items.DIRT, 10));
+        urn.setItem(2, new ItemStack(Items.COBBLESTONE, 60));
+        urn.setItem(3, new ItemStack(Items.COBBLESTONE, 62));
+
+        ItemStack stack = new ItemStack(Items.COBBLESTONE, 5);
+        helper.assertTrue(UrnHelper.tryAddItem(urn, stack), "Items were not added");
+        assertSlot(helper, urn, 0, ItemStack.EMPTY);
+        assertSlot(helper, urn, 1, new ItemStack(Items.DIRT, 10));
+        assertSlot(helper, urn, 2, new ItemStack(Items.COBBLESTONE, 64));
+        assertSlot(helper, urn, 3, new ItemStack(Items.COBBLESTONE, 63));
+        helper.assertTrue(stack.isEmpty(), "Added items were not removed from the stack");
+
+        // Whatever does not fit in partial stacks goes in the first empty slot
+        stack = new ItemStack(Items.COBBLESTONE, 11);
+        helper.assertTrue(UrnHelper.tryAddItem(urn, stack), "Items were not added");
+        assertSlot(helper, urn, 0, new ItemStack(Items.COBBLESTONE, 10));
+        assertSlot(helper, urn, 3, new ItemStack(Items.COBBLESTONE, 64));
+        helper.assertTrue(stack.isEmpty(), "Added items were not removed from the stack");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE)
+    public static void urnInsertOverflow(GameTestHelper helper) {
+        LoginarUrnBlockEntity urn = placeTinyUrn(helper);
+        for (int i = 0; i < urn.getContainerSize(); ++i) {
+            urn.setItem(i, new ItemStack(Items.DIRT, 64));
+        }
+        urn.setItem(4, new ItemStack(Items.ENDER_PEARL, 14));
+        urn.setItem(7, new ItemStack(Items.ENDER_PEARL, 15));
+
+        ItemStack stack = new ItemStack(Items.ENDER_PEARL, 10);
+        helper.assertTrue(UrnHelper.tryAddItem(urn, stack), "Items were not added");
+        assertSlot(helper, urn, 4, new ItemStack(Items.ENDER_PEARL, 16));
+        assertSlot(helper, urn, 7, new ItemStack(Items.ENDER_PEARL, 16));
+        helper.assertTrue(stack.getCount() == 7, "Wrong amount left over: " + stack.getCount());
+
+        helper.assertFalse(UrnHelper.tryAddItem(urn, stack), "Items were added to a full urn");
+        helper.assertTrue(stack.getCount() == 7, "Items were lost to a full urn");
+
+        urn.setItem(0, ItemStack.EMPTY);
+        ItemStack otherUrn = new ItemStack(LsBlocks.TINY_LOGINAR_URN.get());
+        helper.assertFalse(UrnHelper.tryAddItem(urn, otherUrn), "Urns should not store other urns");
+        helper.assertTrue(otherUrn.getCount() == 1, "Refused items were lost");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE)
+    public static void backpackUrnLockedInHotbar(GameTestHelper helper) {
+        backpackUrnLocked(helper, 0);
+    }
+
+    @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE)
+    public static void backpackUrnLockedInInventory(GameTestHelper helper) {
+        backpackUrnLocked(helper, 20);
+    }
+
+    @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE)
+    public static void backpackUrnLockedInOffhand(GameTestHelper helper) {
+        backpackUrnLocked(helper, Inventory.SLOT_OFFHAND);
+    }
+
+    /** Tries every way of moving the open urn, then checks that items stored afterward end up in it. */
+    private static void backpackUrnLocked(GameTestHelper helper, int urnInventorySlot) {
+        ServerPlayer player = makeOwner(helper);
+        ItemStack urn = new ItemStack(LsBlocks.TINY_LOGINAR_URN.get());
+        player.getInventory().setItem(urnInventorySlot, urn);
+        player.getInventory().setItem(10, new ItemStack(Items.DIRT, 64));
+        LoginarUrnBackpackMenu menu = openBackpackUrn(player, urn);
+        final int dirtSlot = TINY_URN_SIZE + 1;
+
+        if (urnInventorySlot != Inventory.SLOT_OFFHAND) {
+            int urnSlot = TINY_URN_SIZE + (urnInventorySlot < 9 ? urnInventorySlot + 27 : urnInventorySlot - 9);
+            helper.assertTrue(menu.getSlot(urnSlot).getItem() == urn, "Test is clicking the wrong slot");
+            menu.clicked(urnSlot, 0, ClickType.PICKUP, player);
+            menu.clicked(urnSlot, 1, ClickType.PICKUP, player);
+            menu.clicked(urnSlot, 0, ClickType.QUICK_MOVE, player);
+            menu.clicked(urnSlot, 0, ClickType.THROW, player);
+            menu.clicked(urnSlot, 1, ClickType.THROW, player);
+            menu.clicked(urnSlot, 3, ClickType.SWAP, player);
+            menu.clicked(urnSlot, Inventory.SLOT_OFFHAND, ClickType.SWAP, player);
+        }
+        if (urnInventorySlot < 9 || urnInventorySlot == Inventory.SLOT_OFFHAND) {
+            // Swap from other slots, using the key for the slot the urn is in
+            menu.clicked(dirtSlot, urnInventorySlot, ClickType.SWAP, player);
+            menu.clicked(0, urnInventorySlot, ClickType.SWAP, player);
+        }
+        helper.assertTrue(player.getInventory().getItem(urnInventorySlot) == urn && !urn.isEmpty(), "The open urn was moved");
+        helper.assertTrue(menu.getCarried().isEmpty(), "The open urn was picked up");
+        helper.assertTrue(menu.stillValid(player), "The menu should stay open");
+
+        menu.clicked(dirtSlot, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(player.getInventory().getItem(10).isEmpty(), "Dirt was not moved to the urn");
+        ItemStack stored = UrnHelper.getItemsMutableCopy(urn).getFirst();
+        helper.assertTrue(ItemStack.matches(stored, new ItemStack(Items.DIRT, 64)), "Urn has " + stored + " instead of the dirt");
+        player.discard();
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE)
+    public static void backpackUrnClosesWhenRemoved(GameTestHelper helper) {
+        ServerPlayer player = makeOwner(helper);
+        ItemStack urn = new ItemStack(LsBlocks.TINY_LOGINAR_URN.get());
+        player.getInventory().setItem(20, urn);
+        LoginarUrnBackpackMenu menu = openBackpackUrn(player, urn);
+        helper.assertTrue(menu.stillValid(player), "The menu should be valid at first");
+        // An equal urn is still not the one the menu is editing
+        player.getInventory().setItem(20, urn.copy());
+        helper.assertFalse(menu.stillValid(player), "The menu should close when the urn is replaced");
+        player.getInventory().setItem(20, ItemStack.EMPTY);
+        helper.assertFalse(menu.stillValid(player), "The menu should close when the urn is removed");
+        player.discard();
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = LoginarMod.MOD_ID, template = STRUCTURE)
+    public static void backpackUrnOffhandSwap(GameTestHelper helper) {
+        ServerPlayer player = makeOwner(helper);
+        ItemStack urn = new ItemStack(LsBlocks.TINY_LOGINAR_URN.get());
+        player.getInventory().setItem(20, urn);
+        player.getInventory().setItem(10, new ItemStack(Items.DIRT, 64));
+        LoginarUrnBackpackMenu menu = openBackpackUrn(player, urn);
+        menu.clicked(TINY_URN_SIZE + 1, Inventory.SLOT_OFFHAND, ClickType.SWAP, player);
+        helper.assertTrue(player.getOffhandItem().is(Items.DIRT), "Dirt was not swapped to the offhand");
+        menu.clicked(0, Inventory.SLOT_OFFHAND, ClickType.SWAP, player);
+        helper.assertTrue(player.getOffhandItem().isEmpty(), "Dirt was not swapped out of the offhand");
+        ItemStack stored = UrnHelper.getItemsMutableCopy(urn).getFirst();
+        helper.assertTrue(ItemStack.matches(stored, new ItemStack(Items.DIRT, 64)), "Urn has " + stored + " instead of the dirt");
+        player.discard();
+        helper.succeed();
+    }
+
+    /** Skips sending the menu, because mock players cannot receive it. */
+    private static LoginarUrnBackpackMenu openBackpackUrn(ServerPlayer player, ItemStack urn) {
+        LoginarUrnBackpackMenu menu = new LoginarUrnBackpackMenu(1, player.getInventory(), urn);
+        player.containerMenu = menu;
+        return menu;
+    }
+
+    private static LoginarUrnBlockEntity placeTinyUrn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, BASE + 1, 1);
+        helper.setBlock(pos, LsBlocks.TINY_LOGINAR_URN.get());
+        return helper.getBlockEntity(pos);
+    }
+
+    private static void assertSlot(GameTestHelper helper, LoginarUrnBlockEntity urn, int slot, ItemStack expected) {
+        ItemStack actual = urn.getItem(slot);
+        helper.assertTrue(ItemStack.matches(actual, expected), "Slot " + slot + " has " + actual + ", expected " + expected);
     }
 
     /** Same as what the server does when a player right-clicks an entity. */
