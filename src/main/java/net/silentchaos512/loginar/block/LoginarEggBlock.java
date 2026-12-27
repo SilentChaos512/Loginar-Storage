@@ -22,6 +22,9 @@ import net.silentchaos512.loginar.setup.LsEntityTypes;
 
 public class LoginarEggBlock extends Block {
     public static final int MAX_HATCH = 5;
+    // Late afternoon, just before sunset. Hatch progress is guaranteed on random ticks during this window.
+    private static final int HATCH_WINDOW_START = 10423;
+    private static final int HATCH_WINDOW_END = 11402;
     public static final IntegerProperty HATCH = IntegerProperty.create("loginar_hatch", 0, MAX_HATCH);
     private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 12.0, 7.0, 12.0);
 
@@ -55,8 +58,9 @@ public class LoginarEggBlock extends Block {
     }
 
     private boolean shouldUpdateHatchLevel(Level level) {
-        float time = (level.getGameTime() % 24_000) / 24_000f;
-        if (time < 0.19f && time > 0.15f) return true;
+        // Use the overworld clock, not game time, so the window follows the sun (sleeping, /time set, etc.)
+        long time = Math.floorMod(level.getOverworldClockTime(), 24_000L);
+        if (time >= HATCH_WINDOW_START && time < HATCH_WINDOW_END) return true;
         return level.getRandom().nextInt(50) == 0;
     }
 
