@@ -2,7 +2,7 @@
 
 First release of the loginar storage helper. Target: **26.4-1.9.0** on `master`, then a port to 1.21.1.
 
-Status: design settled. Build order steps 1 to 5 are implemented.
+Status: design settled. Everything in the build order is implemented on 26.4. The 1.21.1 port is not started.
 
 ## 1. Summary
 
@@ -226,7 +226,7 @@ static int extract(NonNullList<ItemStack> slots, ItemStack template, int max)
 
 - Tag `loginar:loginars_ignore`
 - Language entries for the messages, screen title and button
-- Advancement `urn_carrier`, child of `root`: use an urn on a friendly loginar. Suggested title: "Tentacle Support".
+- Advancement `urn_carrier`, child of `root`: "Tentacle Support". Granted by a custom trigger, `loginar:gave_urn_to_loginar`, when the loginar takes an urn by right-click or through its screen.
 
 ### Constants
 
@@ -249,6 +249,7 @@ Game tests, added next to `LsGameTests`:
 | `carried_urn_deposit_ignores_supplier` | A supplier urn does not refill the hand after a deposit |
 | `carried_urn_holds_still` | Stops walking while presenting or while a screen is open |
 | `carried_urn_grace_period` | Clicking again after a deposit does not make it sit |
+| `carried_urn_advancement` | Granted by both ways of adding an urn, not when the urn is refused |
 | `carried_urn_save_load` | Contents, colors, upgrades and last used slot survive |
 | `carried_urn_death_drops` | Drops every urn intact, once, and they survive lava |
 | `carried_urn_menu_validity` | Menus become invalid on death, removal and distance |

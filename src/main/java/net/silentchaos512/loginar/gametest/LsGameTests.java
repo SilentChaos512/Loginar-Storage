@@ -111,6 +111,7 @@ public final class LsGameTests {
         FUNCTIONS.register("carried_urn_save_load", () -> LsGameTests::carriedUrnSaveLoad);
         FUNCTIONS.register("carried_urn_death_drops", () -> LsGameTests::carriedUrnDeathDrops);
         FUNCTIONS.register("carried_urn_visible", () -> LsGameTests::carriedUrnVisible);
+        FUNCTIONS.register("carried_urn_advancement", () -> LsGameTests::carriedUrnAdvancement);
         FUNCTIONS.register("carried_urns_menu", () -> LsGameTests::carriedUrnsMenu);
         FUNCTIONS.register("carried_urn_menu_contents", () -> LsGameTests::carriedUrnMenuContents);
         FUNCTIONS.register("carried_urn_menu_validity", () -> LsGameTests::carriedUrnMenuValidity);
@@ -602,6 +603,39 @@ public final class LsGameTests {
         urns.removeItemNoUpdate(0);
         loginar.tick();
         helper.assertTrue(loginar.getVisibleUrn().isEmpty(), "Should not show an urn after they are all removed");
+        helper.succeed();
+    }
+
+    private static void carriedUrnAdvancement(GameTestHelper helper) {
+        var advancement = helper.getLevel().getServer().getAdvancements().get(LoginarMod.getId("urn_carrier"));
+        helper.assertTrue(advancement != null, "Advancement is missing");
+        ItemStack unopened = new ItemStack(LsBlocks.TINY_LOGINAR_URN.get());
+        unopened.set(DataComponents.CONTAINER_LOOT, new SeededContainerLoot(Const.CHESTS_LOGINAR_DUNGEON, 0));
+
+        // By using the urn on the loginar
+        ServerPlayer owner = makeOwnerNear(helper);
+        FriendlyLoginar loginar = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        loginar.tame(owner);
+        var progress = owner.getAdvancements().getOrStartProgress(advancement);
+        useOn(owner, loginar, unopened.copy());
+        helper.assertFalse(progress.isDone(), "Advancement was granted for an urn the loginar can't carry");
+        useOn(owner, loginar, filledUrn(UrnTypes.TINY, 1));
+        helper.assertTrue(progress.isDone(), "Advancement was not granted for using an urn on the loginar");
+
+        // Through the screen
+        ServerPlayer other = makeOwnerNear(helper);
+        FriendlyLoginar second = spawnLoginar(helper, new Vec3(0.5, 1, 0.5));
+        second.tame(other);
+        progress = other.getAdvancements().getOrStartProgress(advancement);
+        CarriedUrnsMenu menu = new CarriedUrnsMenu(1, other.getInventory(), second);
+        other.getInventory().setItem(9, unopened.copy());
+        other.getInventory().setItem(10, filledUrn(UrnTypes.TINY, 1));
+        menu.clicked(CarriedUrns.SIZE, 0, ContainerInput.QUICK_MOVE, other);
+        helper.assertFalse(progress.isDone(), "Advancement was granted for an urn the loginar can't carry in the screen");
+        menu.clicked(CarriedUrns.SIZE + 1, 0, ContainerInput.QUICK_MOVE, other);
+        helper.assertTrue(progress.isDone(), "Advancement was not granted for adding an urn in the screen");
+        owner.discard();
+        other.discard();
         helper.succeed();
     }
 

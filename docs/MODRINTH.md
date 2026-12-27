@@ -12,7 +12,7 @@ Loginar Storage adds colorful urns that keep their contents when you pick them u
 4. **Upgrade your urns** so you can open them as backpacks, pull in nearby items, swap items with a hotkey, or refill your hand automatically.
 5. **Tidy your inventory** with bags for food, potions, gems, ores, seeds, flowers and wood.
 6. **Raid loginar nests** for eggs, if you're brave enough.
-7. **Hatch and tame a loginar** of your own, and dress it in armor.
+7. **Hatch and tame a loginar** of your own, and dress it in armor. It can even carry your urns.
 
 ---
 
@@ -40,6 +40,17 @@ Wild loginars sometimes lay a nest of 1–5 eggs (no more than one nest per chun
 Place a loginar egg on a magma block and it hatches into a baby friendly loginar. Feed it coal, charcoal or a fire charge to tame it.
 
 Tamed loginars can be bred with the same food. One parent lays an egg: on magma, it's placed and starts hatching. Anywhere else, it drops as an item.
+
+### Carrying urns
+
+A tamed adult loginar can carry up to four loginar urns, and shows one of them on its head. It's free, and works from the moment you tame it.
+
+- **Right-click** your loginar with an urn to hand it over.
+- **Sneak + right-click** with an empty hand to add, remove or open its urns. No Backpack upgrade needed.
+- **Look at your loginar while holding an item** that's in one of its urns, and it holds that urn out to you. Right-click to store your stack, or sneak + right-click to take more out.
+- If your loginar dies, its urns drop with everything inside, and lava won't destroy them.
+
+Urn upgrades do nothing while a loginar is carrying the urn.
 
 ### Loginar armor
 

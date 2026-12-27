@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.silentchaos512.loginar.setup.LsCriteriaTriggers;
 import net.silentchaos512.loginar.setup.LsMenuTypes;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,7 +43,7 @@ public class CarriedUrnsMenu extends AbstractContainerMenu {
         this.loginar = loginar;
 
         for (int i = 0; i < CarriedUrns.SIZE; ++i) {
-            this.addSlot(new UrnSlot(urns, i, URN_SLOTS_X + i * URN_SLOTS_SPACING, URN_SLOTS_Y));
+            this.addSlot(new UrnSlot(playerInventory.player, urns, i, URN_SLOTS_X + i * URN_SLOTS_SPACING, URN_SLOTS_Y));
         }
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 9; ++col) {
@@ -107,8 +108,19 @@ public class CarriedUrnsMenu extends AbstractContainerMenu {
     }
 
     private static class UrnSlot extends Slot {
-        UrnSlot(Container container, int slot, int x, int y) {
+        private final Player player;
+
+        UrnSlot(Player player, Container container, int slot, int x, int y) {
             super(container, slot, x, y, Slot.Section.CONTAINER);
+            this.player = player;
+        }
+
+        @Override
+        public void setByPlayer(ItemStack stack, ItemStack previous) {
+            super.setByPlayer(stack, previous);
+            if (!stack.isEmpty() && this.player instanceof ServerPlayer serverPlayer) {
+                LsCriteriaTriggers.GAVE_URN_TO_LOGINAR.get().trigger(serverPlayer);
+            }
         }
 
         @Override

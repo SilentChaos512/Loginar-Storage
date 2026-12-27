@@ -28,6 +28,7 @@ public final class LoginarMod {
 
         LsBlockEntityTypes.REGISTER.register(modEventBus);
         LsBlocks.REGISTER.register(modEventBus);
+        LsCriteriaTriggers.REGISTER.register(modEventBus);
         LsDataComponents.REGISTRAR.register(modEventBus);
         LsEnchantments.EFFECT_COMPONENTS.register(modEventBus);
         LsEntityTypes.REGISTER.register(modEventBus);

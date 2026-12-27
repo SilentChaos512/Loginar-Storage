@@ -4,6 +4,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Tamed adult loginars can carry up to four loginar urns, one of which is shown on their head
+  - Right-click your loginar with an urn to add it. Sneak and right-click with an empty hand to add, remove, or open its urns. The backpack upgrade is not needed.
+  - Look at your loginar while holding an item that is in one of its urns, and it will hold up that urn. Right-click to store the held stack, or sneak and right-click to take more out.
+  - If the loginar dies, its urns drop with their contents, and are safe from lava and despawning
+  - Urn upgrades do nothing while carried
+- Item tag `loginar:loginars_ignore`, for items that loginars will not hold up an urn for
+- Advancement for giving an urn to a loginar
 ### Fixed
 - Vacuum urns putting items in an empty slot when a later slot has a matching stack with room
 - Items being lost when stored in a backpack urn that was moved while it was open. The open urn can no longer be moved.

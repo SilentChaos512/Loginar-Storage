@@ -58,6 +58,7 @@ import net.silentchaos512.loginar.entity.ai.goal.LoginarFloatInWaterGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarFollowOwnerGoal;
 import net.silentchaos512.loginar.entity.ai.goal.LoginarPresentUrnGoal;
 import net.silentchaos512.loginar.setup.LsBlocks;
+import net.silentchaos512.loginar.setup.LsCriteriaTriggers;
 import net.silentchaos512.loginar.setup.LsEnchantments;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsSounds;
@@ -543,6 +544,9 @@ public class FriendlyLoginar extends TamableAnimal implements Loginar {
             player.sendOverlayMessage(TextUtil.misc("carriedUrns.unopened"));
         } else if (carriedUrns.add(stack)) {
             stack.consume(1, player);
+            if (player instanceof ServerPlayer serverPlayer) {
+                LsCriteriaTriggers.GAVE_URN_TO_LOGINAR.get().trigger(serverPlayer);
+            }
             this.level().playSound(null, this, LsSounds.URN_LID.get(), this.getSoundSource(), 0.5f, this.random.nextFloat() * 0.1f + 0.9f);
         } else {
             player.sendOverlayMessage(TextUtil.misc("carriedUrns.full"));

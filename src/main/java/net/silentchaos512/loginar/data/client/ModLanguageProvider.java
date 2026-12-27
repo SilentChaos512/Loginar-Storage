@@ -28,6 +28,7 @@ public class ModLanguageProvider extends LanguageProvider {
         advancement("loginar_dungeon", "Breaking and Entering", "Find a loginar dungeon");
         advancement("loginar_calamari", "Squidward, Was That You?", "Eat some loginar calamari");
         advancement("armored_loginar", "Dressed to Krill", "Equip your loginar with both body armor and boots");
+        advancement("urn_carrier", "Tentacle Support", "Give a loginar urn to your loginar to carry");
 
         // Blocks
         addBlock(LsBlocks.TINY_LOGINAR_URN, "Tiny Loginar Urn");
