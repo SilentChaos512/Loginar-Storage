@@ -1,0 +1,25 @@
+{
+  "parent": "loginar:root",
+  "criteria": {
+    "give_urn": {
+      "trigger": "loginar:gave_urn_to_loginar"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancement.loginar.urn_carrier.description"
+    },
+    "icon": {
+      "id": "loginar:small_loginar_urn"
+    },
+    "title": {
+      "translate": "advancement.loginar.urn_carrier.title"
+    }
+  },
+  "requirements": [
+    [
+      "give_urn"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

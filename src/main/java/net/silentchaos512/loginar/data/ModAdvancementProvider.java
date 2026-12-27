@@ -10,6 +10,7 @@ import net.minecraft.advancements.triggers.ConsumeItemTrigger;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.advancements.triggers.PlayerInteractTrigger;
+import net.minecraft.advancements.triggers.PlayerTrigger;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.advancements.AdvancementSubProvider;
@@ -24,6 +25,7 @@ import net.silentchaos512.lib.util.NameUtils;
 import net.silentchaos512.loginar.LoginarMod;
 import net.silentchaos512.loginar.item.LoginarArmorMaterial;
 import net.silentchaos512.loginar.setup.LsBlocks;
+import net.silentchaos512.loginar.setup.LsCriteriaTriggers;
 import net.silentchaos512.loginar.setup.LsEntityTypes;
 import net.silentchaos512.loginar.setup.LsItems;
 import net.silentchaos512.loginar.setup.LsTags;
@@ -99,6 +101,20 @@ public class ModAdvancementProvider extends AdvancementSubProvider {
                         Optional.of(EntityPredicate.wrap(fullyArmored))
                 ))
                 .save(consumer, id("armored_loginar"));
+
+        var urnCarrier = Advancement.Builder.advancement()
+                .parent(root)
+                .display(
+                        LsBlocks.SMALL_LOGINAR_URN.asItem(),
+                        title("urn_carrier"),
+                        description("urn_carrier"),
+                        AdvancementType.TASK,
+                        true,
+                        true,
+                        false
+                )
+                .addCriterion("give_urn", LsCriteriaTriggers.GAVE_URN_TO_LOGINAR.get().createCriterion(new PlayerTrigger.TriggerInstance(Optional.empty())))
+                .save(consumer, id("urn_carrier"));
     }
 
     private static AdvancementHolder simpleGetItem(BootstrapContext<Advancement> consumer, ItemLike item, AdvancementHolder parent) {

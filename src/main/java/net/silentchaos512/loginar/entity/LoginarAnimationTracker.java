@@ -20,6 +20,8 @@ public class LoginarAnimationTracker {
     private static final int FLEE_TICKS = 4;
     /** Ticks to rise up and start begging, or settle back down. */
     private static final int BEG_TICKS = 6;
+    /** Ticks to hold up an urn for the owner, or lower it. */
+    private static final int PRESENT_TICKS = 6;
     /** Length of the reaction to a taming attempt. Newly tamed loginars wait for it to finish before sitting. */
     public static final int TAME_REACTION_TICKS = 20;
 
@@ -36,6 +38,8 @@ public class LoginarAnimationTracker {
     private float fleeAmountO;
     private float begAmount;
     private float begAmountO;
+    private float presentAmount;
+    private float presentAmountO;
     private LoginarAttackPhase attackPhase = LoginarAttackPhase.NONE;
     private int attackPhaseStart;
     private int eatStart = NEVER;
@@ -51,8 +55,9 @@ public class LoginarAnimationTracker {
      * @param eatCounter   A synced counter that changes each time the loginar is fed
      * @param fleeing      Whether the loginar is running away
      * @param begging      Whether the loginar is begging for food
+     * @param presenting   Whether the loginar is holding up an urn for its owner
      */
-    public void tick(boolean sitting, boolean exposedToRain, LoginarAttackPhase attackPhase, int eatCounter, boolean fleeing, boolean begging) {
+    public void tick(boolean sitting, boolean exposedToRain, LoginarAttackPhase attackPhase, int eatCounter, boolean fleeing, boolean begging, boolean presenting) {
         ++ticks;
         sitAmountO = sitAmount;
         // Taming makes the loginar sit right away, so let the happy hop finish first
@@ -62,6 +67,8 @@ public class LoginarAnimationTracker {
         fleeAmount = approach(fleeAmount, fleeing, FLEE_TICKS, FLEE_TICKS);
         begAmountO = begAmount;
         begAmount = approach(begAmount, begging, BEG_TICKS, BEG_TICKS);
+        presentAmountO = presentAmount;
+        presentAmount = approach(presentAmount, presenting, PRESENT_TICKS, PRESENT_TICKS);
         rainFlinchO = rainFlinch;
         rainFlinch = approach(rainFlinch, exposedToRain, RAIN_FLINCH_TICKS, RAIN_FLINCH_TICKS);
         threatRaiseO = threatRaise;
@@ -125,6 +132,13 @@ public class LoginarAnimationTracker {
      */
     public float getBegAmount(float partialTicks) {
         return Mth.lerp(partialTicks, begAmountO, begAmount);
+    }
+
+    /**
+     * @return How far the loginar is holding up an urn, from 0 to 1
+     */
+    public float getPresentAmount(float partialTicks) {
+        return Mth.lerp(partialTicks, presentAmountO, presentAmount);
     }
 
     public LoginarAttackPhase getAttackPhase() {

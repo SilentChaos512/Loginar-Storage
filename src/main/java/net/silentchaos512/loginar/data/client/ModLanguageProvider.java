@@ -28,6 +28,7 @@ public class ModLanguageProvider extends LanguageProvider {
         advancement("loginar_dungeon", "Breaking and Entering", "Find a loginar dungeon");
         advancement("loginar_calamari", "Squidward, Was That You?", "Eat some loginar calamari");
         advancement("armored_loginar", "Dressed to Krill", "Equip your loginar with both body armor and boots");
+        advancement("urn_carrier", "Tentacle Support", "Give a loginar urn to your loginar to carry");
 
         // Blocks
         addBlock(LsBlocks.TINY_LOGINAR_URN, "Tiny Loginar Urn");
@@ -41,6 +42,7 @@ public class ModLanguageProvider extends LanguageProvider {
         addBlock(LsBlocks.FIRE_FLOWER, "Fire Flower");
 
         // Containers
+        add("container", "carried_urns", "%s's Urns");
         add("container", "loginar_urn", "Loginar Urn");
         add("container", "lunch_box", "Lunch Box");
         add("container", "potion_pouch", "Potion Pouch");
@@ -109,6 +111,13 @@ public class ModLanguageProvider extends LanguageProvider {
         addItemSub(LsItems.WOOD_RACK, "desc", "Stores and picks up logs and sticks");
 
         // Misc
+        add("misc", "carriedUrns.full", "This loginar can't carry any more urns");
+        add("misc", "carriedUrns.noRoom", "No room for %s");
+        add("misc", "carriedUrns.noRoomForPlayer", "Your inventory is full");
+        add("misc", "carriedUrns.open", "Open");
+        add("misc", "carriedUrns.stored", "Stored %s %s (%s carried)");
+        add("misc", "carriedUrns.took", "Took %s %s (%s carried)");
+        add("misc", "carriedUrns.unopened", "Loginars can't carry urns that have never been opened");
         add("misc", "not_implemented", "Not Implemented! This feature does not work yet. :(");
         add("misc", "swapper.cannotStore", "Cannot store %s in a loginar urn");
         add("misc", "swapper.noCompatibleUrn", "No urns with swapper upgrades found");

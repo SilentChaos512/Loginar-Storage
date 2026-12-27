@@ -23,7 +23,9 @@ public enum LoginarAntennaState {
     /** Friendly loginar at or below {@link #LOW_HEALTH_FRACTION} of its max health, in or out of combat. */
     FRIENDLY_HURT(0xFF6EC7, Pulse.SOFT),
     /** Friendly loginar begging a nearby player for the food they are holding. */
-    FRIENDLY_BEGGING(0xB98CFF, Pulse.NONE);
+    FRIENDLY_BEGGING(0xB98CFF, Pulse.NONE),
+    /** Friendly loginar holding up an urn for its owner. */
+    FRIENDLY_PRESENTING(0xFFF2B0, Pulse.NONE);
 
     /** Friendly loginars at or below this fraction of their max health show {@link #FRIENDLY_HURT}. */
     public static final float LOW_HEALTH_FRACTION = 0.25f;

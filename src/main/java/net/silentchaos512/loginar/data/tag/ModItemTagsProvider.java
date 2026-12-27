@@ -70,6 +70,10 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .addTag(Tags.Items.RODS_WOODEN)
                 .add(key(Items.BAMBOO));
 
+        tag(LsTags.Items.LOGINARS_IGNORE)
+                .addTag(Tags.Items.TOOLS_SHEAR)
+                .add(keys(Items.LEAD, Items.NAME_TAG));
+
         builder(LsTags.Items.GEMS_FIRE_PEARL, LsItems.FIRE_PEARL);
         tag(Tags.Items.GEMS).addTag(LsTags.Items.GEMS_FIRE_PEARL);
 

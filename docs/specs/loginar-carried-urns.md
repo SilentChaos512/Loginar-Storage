@@ -2,7 +2,7 @@
 
 First release of the loginar storage helper. Target: **26.4-1.9.0** on `master`, then a port to 1.21.1.
 
-Status: design settled. Nothing here is implemented yet.
+Status: design settled. Everything in the build order is implemented on 26.4. The 1.21.1 port is not started.
 
 ## 1. Summary
 
@@ -54,7 +54,7 @@ All of these require the owner, a tamed adult loginar and the **main hand**. The
 
 **Grace period.** Depositing a whole stack empties the player's hand, so the next click of a quick double-click, or of holding the button down, would make the loginar sit. For 10 ticks after a deposit or withdrawal, clicks that would reach rows 4 to 6 are ignored. Each ignored click restarts the timer, because holding right-click repeats faster than that.
 
-Leads and name tags are expected to be handled by the game before `mobInteract`, and shears by `Mob`. Confirm the order when implementing. Section 4 keeps the loginar from presenting for any of them.
+The game handles leads, name tags and shears before `mobInteract`, unless they have nothing to do. Section 4 keeps the loginar from presenting for any of them.
 
 ## 4. Presenting
 
@@ -90,7 +90,7 @@ Ties go to the lowest slot. The choice is made again after every deposit or with
 ### Behavior
 
 - Works while sitting. The loginar stays seated.
-- While presenting, or while its owner has its urn screen open, the loginar stops walking and looks at the owner. Following and wandering resume afterward.
+- While presenting, or while its owner has its urn screen open, the loginar stops walking and looks at the owner. Following and wandering resume afterward. It keeps moving if it is in water, which hurts it.
 - Presenting replaces begging when both apply.
 - The server decides all of this. A click uses the item actually held at that moment, not a remembered match.
 
@@ -113,6 +113,8 @@ Moves up to one full stack of the item per click:
 
 The player must be holding at least one of the item. With an empty hand, they use the screen.
 
+Neither works while the player has a menu open, since an open urn menu must not have its contents changed. Depositing a whole stack does not count as using up the item, so supplier urns do not refill the hand.
+
 ### Feedback
 
 | Event | Sound | Action bar |
@@ -123,6 +125,7 @@ The player must be holding at least one of the item. With an empty hand, they us
 | No room to withdraw | Bundle insert fail | `Your inventory is full` |
 | Urn added | `URN_LID` | none |
 | All slots full | none | `This loginar can't carry any more urns` |
+| Urn with an unopened loot table | none | `Loginars can't carry urns that have never been opened` |
 
 "Carried" is the total across all of this loginar's urns.
 
@@ -136,7 +139,7 @@ Opened by sneaking and right-clicking with an empty hand.
 - Urns with an unopened loot table (the `???????` dungeon urns) are refused, both here and by right-click. Their contents have not been generated, and must be opened as a block first.
 - **Open** shows the existing urn inventory screen for that urn. No Backpack upgrade is needed.
 
-Layout: 176 x 148, slots at x = 44, 68, 92, 116 and y = 20, buttons at y = 40, player inventory at y = 66, hotbar at y = 124. New texture: `textures/gui/carried_urns.png`.
+Layout: 176 x 148, slots at x = 26, 62, 98, 134 and y = 20, 32 x 14 buttons centered below them at y = 38, player inventory at y = 66, hotbar at y = 124. New texture: `textures/gui/carried_urns.png`.
 
 The screen closes if the loginar dies, unloads, stops being owned by the player, or is more than 8 blocks away. The opened urn's screen also closes if that urn is no longer in that slot.
 
@@ -152,7 +155,7 @@ This is how a new item is stored for the first time, since no urn matches it yet
 
 **Presenting animation**, 6 ticks each way: the urn tips forward about 25 degrees and rises 2 pixels, while the front tentacles reach forward as in the begging pose, without the pawing. When sitting, only the urn moves.
 
-Starting values, to be tuned in game: scale 0.6, centered on the head and 2 pixels toward the back. The antennae rise from the front of the head, so check that Huge and Super urns do not clip them.
+Scale 0.6, centered on the head and 2 pixels toward the back. Checked in game: no urn size clips the antennae. Name tags move up to stay above the urn.
 
 **Antenna color:** new state `FRIENDLY_PRESENTING`, pale gold (`0xFFF2B0`), no pulse. Priority: hurt, combat, presenting, begging, idle.
 
@@ -208,7 +211,7 @@ static int extract(NonNullList<ItemStack> slots, ItemStack template, int max)
 
 ### Menus
 
-- `CarriedUrnsMenu` is a new entry in `LsMenuTypes`. It sends the entity ID through `ExtraDataMenuProvider`, and the client side uses a plain four-slot container.
+- `CarriedUrnsMenu` is a new entry in `LsMenuTypes`. The client side uses a plain four-slot container, so no extra data is sent.
 - **Open** uses `clickMenuButton` with IDs 0 to 3, so no new network payload is needed. The server checks the ID and the slot.
 - `CarriedUrnMenu` reuses the `LOGINAR_URN_BACKPACK` menu type and screen, so it needs no client code. The urn is not in the player's inventory, so its slot is sent as -1. `stillValid` checks that the loginar is alive, owned by the player and within 8 blocks, and that the slot still holds the same `ItemStack` instance.
 
@@ -223,7 +226,7 @@ static int extract(NonNullList<ItemStack> slots, ItemStack template, int max)
 
 - Tag `loginar:loginars_ignore`
 - Language entries for the messages, screen title and button
-- Advancement `urn_carrier`, child of `root`: use an urn on a friendly loginar. Suggested title: "Tentacle Support".
+- Advancement `urn_carrier`, child of `root`: "Tentacle Support". Granted by a custom trigger, `loginar:gave_urn_to_loginar`, when the loginar takes an urn by right-click or through its screen.
 
 ### Constants
 
@@ -243,7 +246,10 @@ Game tests, added next to `LsGameTests`:
 | `carried_urn_presenting_food` | Hurt loginar heals; healthy loginar deposits stored coal; breeds if coal is not stored |
 | `carried_urn_deposit` | Spreads to matching urns only, and the remainder stays in hand |
 | `carried_urn_withdraw` | Tops up the hand, then the inventory; a full inventory loses nothing |
+| `carried_urn_deposit_ignores_supplier` | A supplier urn does not refill the hand after a deposit |
+| `carried_urn_holds_still` | Stops walking while presenting or while a screen is open |
 | `carried_urn_grace_period` | Clicking again after a deposit does not make it sit |
+| `carried_urn_advancement` | Granted by both ways of adding an urn, not when the urn is refused |
 | `carried_urn_save_load` | Contents, colors, upgrades and last used slot survive |
 | `carried_urn_death_drops` | Drops every urn intact, once, and they survive lava |
 | `carried_urn_menu_validity` | Menus become invalid on death, removal and distance |
@@ -287,10 +293,9 @@ Settled on 2026-12-25:
 
 ## To confirm when implementing
 
-The spec was written from this repository's code, without the Minecraft 26.4 sources. Confirm these first:
+The spec was written without the Minecraft 26.4 sources. Checked since then:
 
-- The order in which the game handles leads, name tags and shears
-- That `dropEquipment` runs when mob loot is disabled
-- That an invulnerable item entity survives lava, and the method for an unlimited lifetime
-- That the parent model is already posed when a render layer is submitted
-- How to draw an item model from an entity layer
+- Name tags and spawn eggs are handled before `mobInteract`.
+- `dropEquipment` runs even when mob loot is disabled.
+- `setPermanentlyInvulnerable` and `setUnlimitedLifetime` keep a dropped item safe in lava. A game test covers this.
+- Leads and shears are also handled before `mobInteract`. Shears reach it if there is no armor or leash to remove, so `loginars_ignore` is needed.

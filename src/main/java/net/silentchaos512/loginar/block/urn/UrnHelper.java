@@ -145,6 +145,37 @@ public final class UrnHelper {
         return initialCount - stack.getCount();
     }
 
+    /**
+     * Takes items that can stack with the template from a list of urn slots, emptying the smallest stacks first.
+     *
+     * @return The number of items taken, which is never more than max
+     */
+    public static int extract(NonNullList<ItemStack> slots, ItemStack template, int max) {
+        if (template.isEmpty()) {
+            return 0;
+        }
+
+        int taken = 0;
+        while (taken < max) {
+            ItemStack smallest = ItemStack.EMPTY;
+            for (ItemStack stack : slots) {
+                if (ItemStack.isSameItemSameComponents(template, stack) && (smallest.isEmpty() || stack.getCount() < smallest.getCount())) {
+                    smallest = stack;
+                }
+            }
+            if (smallest.isEmpty()) {
+                break;
+            }
+            int amount = Math.min(max - taken, smallest.getCount());
+            smallest.shrink(amount);
+            taken += amount;
+        }
+
+        // Shrunken stacks are empty, but still hold on to their item
+        slots.replaceAll(stack -> stack.isEmpty() ? ItemStack.EMPTY : stack);
+        return taken;
+    }
+
     public static boolean tryAddUpgrade(ItemStack urn, ItemStack upgrade) {
         var list = getUpgradesMutableCopy(urn);
 

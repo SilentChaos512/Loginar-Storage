@@ -1,16 +1,25 @@
 package net.silentchaos512.loginar.entity.ai.goal;
 
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.silentchaos512.loginar.entity.FriendlyLoginar;
 
 public class LoginarFollowOwnerGoal extends FollowOwnerGoal {
-    private final TamableAnimal tamable;
+    private final FriendlyLoginar tamable;
 
-    public LoginarFollowOwnerGoal(TamableAnimal pTamable, double pSpeedModifier, float pStartDistance, float pStopDistance) {
+    public LoginarFollowOwnerGoal(FriendlyLoginar pTamable, double pSpeedModifier, float pStartDistance, float pStopDistance) {
         super(pTamable, pSpeedModifier, pStartDistance, pStopDistance);
         this.tamable = pTamable;
+    }
+
+    @Override
+    public boolean canUse() {
+        return !this.tamable.isAttendingToOwner() && super.canUse();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return !this.tamable.isAttendingToOwner() && super.canContinueToUse();
     }
 
     @Override
