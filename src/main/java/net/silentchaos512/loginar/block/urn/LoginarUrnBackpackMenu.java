@@ -52,11 +52,12 @@ public class LoginarUrnBackpackMenu extends AbstractLoginarUrnMenu {
     }
 
     /**
-     * Finds the slot in the player's inventory that holds this exact stack, not just an equal one.
+     * Finds the slot in the player's inventory that holds this exact stack, not just an equal one. Only works on the server,
+     * because the client's copy of the open urn is never the same instance as the one in the inventory.
      *
      * @return The slot, or -1 if the stack is not in the inventory
      */
-    private static int findInventorySlot(Inventory playerInventory, ItemStack stack) {
+    static int findInventorySlot(Inventory playerInventory, ItemStack stack) {
         for (int i = 0; i < playerInventory.getContainerSize(); ++i) {
             if (playerInventory.getItem(i) == stack) {
                 return i;
